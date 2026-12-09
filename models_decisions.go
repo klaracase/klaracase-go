@@ -155,7 +155,7 @@ type CitationsPagination struct {
 	Extra map[string]json.RawMessage `json:"-"`
 }
 
-// CitationsResponse is the answer of Decisions.Citations. It costs 2 credits.
+// CitationsResponse is the answer of Decisions.Citations. It costs 3 credits.
 type CitationsResponse struct {
 	Envelope
 	// Source is the decision whose citations were read.
@@ -260,7 +260,7 @@ type EdgeAccounting struct {
 	Extra map[string]json.RawMessage `json:"-"`
 }
 
-// DatapackageResponse is the answer of Datapackages.Create. It costs 5 credits.
+// DatapackageResponse is the answer of Datapackages.Create. It costs 1 credit per decision.
 type DatapackageResponse struct {
 	Envelope
 	// Decisions are the decisions of the package, in the order of the request.

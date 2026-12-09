@@ -15,8 +15,8 @@
 //	// give result back to the model as the tool result
 //
 // The tools are search_decisions, cross_type_search, get_decision, get_norm and
-// check_citations. Each call can cost credits: search, get_decision and get_norm cost 1 credit,
-// check_citations costs 2 or more.
+// check_citations. Each call can cost credits: search costs 1 credit, get_decision costs 2,
+// get_norm is free within the daily statute allowance, and check_citations costs 5 or more.
 //
 // # Errors
 //

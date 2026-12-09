@@ -56,7 +56,7 @@ func (s *DecisionsService) Search(ctx context.Context, p SearchDecisionsParams, 
 }
 
 // Get reads one decision (GET /decisions/{id}). The id is a UUID, an Aktenzeichen or an ECLI.
-// It costs 1 credit.
+// It costs 2 credits.
 func (s *DecisionsService) Get(ctx context.Context, id string, p GetDecisionParams, opts ...RequestOption) (*DecisionResponse, error) {
 	if err := validateGetDecision(id, p); err != nil {
 		return nil, err
@@ -76,7 +76,7 @@ func (s *DecisionsService) Get(ctx context.Context, id string, p GetDecisionPara
 }
 
 // Citations reads the citation graph around one decision (GET /decisions/{id}/citations).
-// It costs 2 credits.
+// It costs 3 credits.
 func (s *DecisionsService) Citations(ctx context.Context, id string, p CitationsParams, opts ...RequestOption) (*CitationsResponse, error) {
 	if err := validateCitations(id, p); err != nil {
 		return nil, err
@@ -95,7 +95,7 @@ func (s *DecisionsService) Citations(ctx context.Context, id string, p Citations
 }
 
 // Get reads the current text of one statute norm (GET /norms/{reference}), for example
-// "§ 535 BGB" or "Art. 6 DSGVO". It costs 1 credit.
+// "§ 535 BGB" or "Art. 6 DSGVO". It is free within the daily statute allowance.
 func (s *NormsService) Get(ctx context.Context, reference string, p GetNormParams, opts ...RequestOption) (*NormResponse, error) {
 	if reference == "" {
 		return nil, clientValidation("reference", "reference is required")
@@ -109,7 +109,7 @@ func (s *NormsService) Get(ctx context.Context, reference string, p GetNormParam
 	return out, nil
 }
 
-// Create bundles 1 to 10 decisions and their citations (POST /datapackages). It costs 5 credits.
+// Create bundles 1 to 10 decisions and their citations (POST /datapackages). It costs 1 credit per decision.
 func (s *DatapackagesService) Create(ctx context.Context, p CreateDatapackageParams, opts ...RequestOption) (*DatapackageResponse, error) {
 	if err := validateDatapackage(p); err != nil {
 		return nil, err
@@ -126,7 +126,7 @@ func (s *DatapackagesService) Create(ctx context.Context, p CreateDatapackagePar
 }
 
 // Create checks the citations of a text or of an uploaded document (POST /citation-checks).
-// The answer is the finished run. It costs 2 to 4 credits by length; the same text again in
+// The answer is the finished run. It costs max(5, ceil(characters / 10000)) credits (from 5 credits); the same text again in
 // the same credit period costs nothing. Exactly one of Text and DocumentID must be set, otherwise
 // Create returns a *ValidationError with code "client_validation" and sends nothing.
 func (s *CitationChecksService) Create(ctx context.Context, p CreateCitationCheckParams, opts ...RequestOption) (*CitationCheckRun, error) {

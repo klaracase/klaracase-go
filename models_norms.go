@@ -113,7 +113,7 @@ type NormLinks struct {
 	Extra map[string]json.RawMessage `json:"-"`
 }
 
-// NormResponse is the answer of Norms.Get. It costs 1 credit.
+// NormResponse is the answer of Norms.Get. It is free within the daily statute allowance.
 type NormResponse struct {
 	Envelope
 	// Reference is the canonical reference that was served, for example "§ 535 BGB".

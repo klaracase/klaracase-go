@@ -160,8 +160,8 @@ The verdicts are `verified_corpus`, `verified_external`, `not_found`, `out_of_co
 The API checks against the corpus only. It does not ask an external register, so `not_found`
 is weaker evidence here than in the Klaracase web app.
 
-The price is `max(2, ceil(characters / 5000))` credits: 2 up to 10,000 characters, 3 up to 15,000
-and 4 at 20,000. The same text checked again in the same credit period costs nothing more.
+The price is `max(5, ceil(characters / 10000))` credits: 5 credits up to 50,000 characters
+(so 5 credits at the 20,000-character paste cap). The same text checked again in the same credit period costs nothing more.
 
 ### Check a file
 
@@ -423,13 +423,14 @@ this logger too (or to `slog.Default()` when you set none).
 
 ## Credits, API budget and limits
 
-Most calls cost credits. Search, `Decisions.Get` and `Norms.Get` cost 1 credit,
-`Decisions.Citations` costs 2, `Datapackages.Create` costs 5, and a citation check costs as shown
+Most calls cost credits. Search costs 1 credit, `Decisions.Get` costs 2, `Norms.Get` is free
+within the daily statute allowance, `Decisions.Citations` costs 3, `Datapackages.Create` costs
+1 credit per decision (up to 10 for 10 decisions), and a citation check costs as shown
 above. Uploads, `CitationChecks.Get`, `Corpus.Coverage` and `Corpus.Facets` are free. One charge
 covers one operation on one subject per organization and credit period. The same call
 again in that credit period costs 0. The API sends no `Idempotency-Key` header.
 
-Credits renew per credit period: the UTC calendar month for free organizations, the paid billing period for subscribers. Unused credits do not roll over.
+Credits renew per paid billing period for subscribers; Free starter credits are granted once for 30 days and do not renew. Unused credits do not roll over.
 
 The rate limit is 60 requests per minute per token. The calls `Datapackages.Create`,
 `CitationChecks.Create` and `CitationCheckDocuments.Upload` have an extra limit of 10 per minute.
