@@ -114,11 +114,15 @@ func (e *Error) RetryAfter() time.Duration {
 }
 
 // Retryable reports whether the API guarantees that the failed call ran nothing and charged
-// nothing, so the same call may be sent again after RetryAfter: a 429 or a 503 answer. It
-// is false for every other error. The client has already retried before it returns such an
-// error, so a true here means the retries ran out or the wait was too long.
+// nothing, so the same call may be sent again after RetryAfter: a 429 (except the daily
+// volume_cap and statute_cap) or a 503 answer. It is false for every other error. The client has
+// already retried before it returns such an error, so a true here means the retries ran out or the
+// wait was too long.
 func (e *Error) Retryable() bool {
-	return e.Status == http.StatusTooManyRequests || e.Status == http.StatusServiceUnavailable
+	if e.Status == http.StatusTooManyRequests {
+		return e.Code != CodeVolumeCap && e.Code != CodeStatuteCap
+	}
+	return e.Status == http.StatusServiceUnavailable
 }
 
 // MarshalJSON implements json.Marshaler. It writes a compact object with snake_case keys that

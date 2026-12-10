@@ -95,6 +95,8 @@ func TestRetryAfterAndRetryable(t *testing.T) {
 		{"header seconds", 503, `{"status":503,"code":"backend_unavailable"}`, map[string]string{"Retry-After": "7"}, 7 * time.Second, true},
 		{"body wins", 429, `{"status":429,"code":"rate_limited","retry_after_seconds":3}`, map[string]string{"Retry-After": "9"}, 3 * time.Second, true},
 		{"no wait stated", 429, `{"status":429,"code":"rate_limited"}`, nil, 0, true},
+		{"volume cap", 429, `{"status":429,"code":"volume_cap","retry_after_seconds":1}`, nil, 1 * time.Second, false},
+		{"statute cap", 429, `{"status":429,"code":"statute_cap","retry_after_seconds":1}`, nil, 1 * time.Second, false},
 		{"not retryable", 402, `{"status":402,"code":"insufficient_credits","cost":2,"balance":0}`, nil, 0, false},
 		{"not found", 404, `{"status":404,"code":"not_found"}`, nil, 0, false},
 		{"server error", 500, `{"status":500,"code":"internal_error"}`, nil, 0, false},
@@ -464,6 +466,29 @@ func TestPaymentRequiredAnswersAreNeverRetried(t *testing.T) {
 		if hits.Load() != 1 || base.Retryable() {
 			t.Errorf("%s: %d requests, retryable %v", base.Code, hits.Load(), base.Retryable())
 		}
+	}
+}
+
+func TestStatuteCapNeverRetried(t *testing.T) {
+	var hits atomic.Int32
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.Header().Set("Content-Type", "application/problem+json")
+		w.Header().Set("Retry-After", "1")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`{"type":"https://klaracase.de/docs/api/errors#statute_cap","title":"Daily statute allowance reached","status":429,"detail":"The daily statute allowance is used up.","code":"statute_cap","scope":"user","cap":60,"resets_at":"2026-12-11T00:00:00+01:00","retry_after_seconds":1}`))
+	}, WithMaxRetries(3))
+	_, err := c.Norms.Get(context.Background(), "§ 535 BGB", GetNormParams{})
+	var rateErr *RateLimitError
+	if !errors.As(err, &rateErr) {
+		t.Fatalf("want *RateLimitError, got %T (%v)", err, err)
+	}
+	base, ok := AsError(err)
+	if !ok {
+		t.Fatal(err)
+	}
+	if hits.Load() != 1 || base.Code != CodeStatuteCap || base.Retryable() || base.Cap != 60 {
+		t.Errorf("hits=%d code=%q retryable=%v cap=%d", hits.Load(), base.Code, base.Retryable(), base.Cap)
 	}
 }
 

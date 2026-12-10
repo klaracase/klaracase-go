@@ -618,7 +618,7 @@ no dependencies.
 
 ## Versioning
 
-This SDK is 0.x and tracks API release 0.95.0. Until 1.0, a minor version (0.1 to 0.2) may change
+This SDK is 0.x and tracks API release 0.122.0. Until 1.0, a minor version (0.1 to 0.2) may change
 the public surface, and a patch version (0.1.0 to 0.1.1) never does. Every change is listed in
 [CHANGELOG.md](CHANGELOG.md). All Klaracase SDKs bump together when the API contract changes.
 

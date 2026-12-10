@@ -105,7 +105,9 @@ func (c *Client) run(ctx context.Context, r request, out any) error {
 		}
 		parsed := parseProblem(resp)
 		apiErr := parsed.toError(resp, c.now())
-		if (resp.status != http.StatusTooManyRequests && resp.status != http.StatusServiceUnavailable) || attempt >= maxRetries {
+		if (resp.status != http.StatusTooManyRequests && resp.status != http.StatusServiceUnavailable) ||
+			(resp.status == http.StatusTooManyRequests && (parsed.Code == CodeVolumeCap || parsed.Code == CodeStatuteCap)) ||
+			attempt >= maxRetries {
 			return apiErr
 		}
 		wait, stated := statedWaitOf(parsed.Extra, resp.header, c.now())
