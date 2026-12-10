@@ -54,6 +54,20 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Conformance pack: 106 cases (four new for 0.96.0). README section "Credits, API budget and
   limits".
 
+- API 0.122.0, additive:
+  - New `Guidance` service (`client.Guidance.Get`) for administrative guidance texts (BMF letters,
+    Richtlinien sections) with optional `Section` and `MaxChars` query parameters.
+  - New `ResearchRooms` service (`client.ResearchRooms.Create`) for previewing and storing research
+    rooms, with `CreateResearchRoomParams` (`Question`, `Sources`, `Name`, `Connections`, `Order`,
+    `Groups`, `Curate`, `Confirmed`) and `ResearchRoomResponse` covering preview and stored shapes.
+  - `client.Search`: optional `Types []string` parameter serialized as `types[]=...`, and new
+    `Guidance` section in `CrossTypeSearchResponse.Sections` and `SectionTotals`.
+  - `client.Norms.Get`: optional `AsOf string` query parameter (`as_of`) for historical versions.
+  - `client.Corpus.Facets`: new facet fields `FacetIssuer`, `FacetGuidanceKind` and `FacetSubjectArea`.
+  - New error codes: `CodeStatuteCap`, `CodeSourcesUnresolved`, `CodeCurateAutoUnavailable` and
+    `CodeRoomLimit`.
+  - Contract fixtures synced from API 0.122.0.
+
 ### Docs
 
 - Docs: credit period wording. Credits renew per credit period: the UTC calendar month for free organizations, the paid billing period for subscribers. Unused credits do not roll over. The docs said "calendar month" for every organization.

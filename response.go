@@ -33,6 +33,12 @@ type Credits struct {
 	// CreditsRemaining is the plan credits the organization has left in the current credit
 	// period after the call. It never counts the API budget. It is nil when Metered is false.
 	CreditsRemaining *int `json:"credits_remaining"`
+	// Included is true when the call was included in a package or previously paid.
+	Included *bool `json:"included,omitempty"`
+	// CoveredBy is the operation whose charge made this call free.
+	CoveredBy *string `json:"covered_by"`
+	// RefinementsLeft is how many filter/sort refinements on the same search words remain included.
+	RefinementsLeft *int `json:"refinements_left,omitempty"`
 	// APIBudget is the prepaid API budget after the call. It is nil when the organization has
 	// no budget and may not load one, and when the answer has no api_budget key. Test it for
 	// nil before you read it; a nil value is not a budget of zero.

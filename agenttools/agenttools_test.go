@@ -135,6 +135,7 @@ func TestSchemaEnumsMatchTheConstants(t *testing.T) {
 		klaracase.StatuteStVO,
 	}
 	sections := []klaracase.Section{klaracase.SectionTenor, klaracase.SectionLeitsatz, klaracase.SectionTatbestand, klaracase.SectionGruende}
+	searchTypes := []klaracase.SearchType{klaracase.SearchTypeLaws, klaracase.SearchTypeDecisions, klaracase.SearchTypeGuidance}
 	str := func(v any) []string {
 		rv := reflect.ValueOf(v)
 		out := make([]string, rv.Len())
@@ -153,6 +154,7 @@ func TestSchemaEnumsMatchTheConstants(t *testing.T) {
 		{ToolSearchDecisions, "cited_statutes", str(statutes)}, {ToolCrossTypeSearch, "cited_statutes", str(statutes)},
 		{ToolGetDecision, "section", str(sections)},
 		{ToolCrossTypeSearch, "jurisdiction", []string{"DE", "EU", "XI"}},
+		{ToolCrossTypeSearch, "types", str(searchTypes)},
 	}
 	for _, c := range checks {
 		if got := enumOf(c.tool, c.property); !reflect.DeepEqual(got, c.want) {

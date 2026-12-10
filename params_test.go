@@ -87,6 +87,8 @@ func TestClientSideValidationTable(t *testing.T) {
 			return err
 		}, "reference_date"},
 		{"facets without field", func() error { _, err := client.Corpus.Facets(ctx, "", FacetsParams{}); return err }, "field"},
+		{"guidance without reference", func() error { _, err := client.Guidance.Get(ctx, "", GetGuidanceParams{}); return err }, "reference"},
+		{"research room without question", func() error { _, err := client.ResearchRooms.Create(ctx, CreateResearchRoomParams{}); return err }, "question"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

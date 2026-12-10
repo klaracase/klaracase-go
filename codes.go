@@ -28,6 +28,8 @@ const (
 	CodeTokenLimitReached = "token_limit_reached" //nolint:gosec // an error code of the API, not a credential
 	// CodeVolumeCap is the daily volume cap, which resets at midnight Europe/Berlin (429).
 	CodeVolumeCap = "volume_cap"
+	// CodeStatuteCap means the daily statute allowance was reached (429).
+	CodeStatuteCap = "statute_cap"
 	// CodeBackendUnavailable means the work failed and the charge was given back (503).
 	CodeBackendUnavailable = "backend_unavailable"
 	// CodeServiceUnavailable is the framework answer for an unavailable service (503).
@@ -96,6 +98,13 @@ const (
 	CodeOfficialHeadnoteNotLocated = "official_headnote_not_located"
 	// CodeDocumentLeitsatzNotLocated means the Leitsatz could not be located (422).
 	CodeDocumentLeitsatzNotLocated = "document_leitsatz_not_located"
+
+	// CodeSourcesUnresolved means no passed source names a decision for a research room (422).
+	CodeSourcesUnresolved = "sources_unresolved"
+	// CodeCurateAutoUnavailable means automatic curation of research rooms is not available (422).
+	CodeCurateAutoUnavailable = "curate_auto_unavailable"
+	// CodeRoomLimit means the organization holds the maximum number of research rooms allowed (422).
+	CodeRoomLimit = "room_limit"
 )
 
 // Codes that the SDK sets itself. They are not part of the closed vocabulary of the API.

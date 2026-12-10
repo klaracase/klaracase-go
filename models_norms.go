@@ -77,6 +77,26 @@ type NormVersion struct {
 	SourceFetchedAt time.Time `json:"source_fetched_at"`
 	// SourceLastSeenAt is the last time the source was seen.
 	SourceLastSeenAt time.Time `json:"source_last_seen_at"`
+	// AsOf is the historical date the text was served for, or nil for the current text.
+	AsOf *Date `json:"as_of"`
+	// TextHeldFrom is the earliest date this text version was held.
+	TextHeldFrom *Date `json:"text_held_from"`
+	// TextHeldUntil is the latest date this text version was held, or nil.
+	TextHeldUntil *Date `json:"text_held_until"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// NormStatutes describes the reader's daily statute allowance.
+type NormStatutes struct {
+	// Remaining is how many statute views remain today.
+	Remaining int `json:"remaining"`
+	// Cap is the daily statute view cap.
+	Cap int `json:"cap"`
+	// ResetsAt is when the allowance resets (midnight Europe/Berlin).
+	ResetsAt time.Time `json:"resets_at"`
+	// Scope is the allowance scope (e.g. "user").
+	Scope string `json:"scope"`
 	// Extra holds unknown keys.
 	Extra map[string]json.RawMessage `json:"-"`
 }
@@ -120,6 +140,8 @@ type NormResponse struct {
 	Reference string `json:"reference"`
 	// RequestedReference is the reference as the caller asked, for example "§ 535 Abs. 1 BGB".
 	RequestedReference string `json:"requested_reference"`
+	// CorpusURL is the address of the statute on klaracase.de.
+	CorpusURL string `json:"corpus_url"`
 	// Law describes the statute.
 	Law *NormLaw `json:"law"`
 	// Norm holds the text.
@@ -132,6 +154,8 @@ type NormResponse struct {
 	Neighbours *NormNeighbours `json:"neighbours"`
 	// Links holds follow-up links.
 	Links *NormLinks `json:"links"`
+	// Statutes describes the reader's daily statute allowance.
+	Statutes *NormStatutes `json:"statutes,omitempty"`
 }
 
 // UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
@@ -155,6 +179,12 @@ func (x *NormQualifier) UnmarshalJSON(b []byte) error {
 // UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
 func (x *NormVersion) UnmarshalJSON(b []byte) error {
 	type plain NormVersion
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *NormStatutes) UnmarshalJSON(b []byte) error {
+	type plain NormStatutes
 	return decodeWithExtra(b, (*plain)(x), &x.Extra)
 }
 

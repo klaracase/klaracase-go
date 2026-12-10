@@ -38,6 +38,7 @@ const crossTypeSearchSchema = `{
     "cited_norm": {"type": "string", "description": "Only decisions that cite this norm, for example \"§ 906 BGB\"."},
     "cited_statutes": {"type": "array", "items": {"type": "string", "enum": ["StGB", "StPO", "InsO", "DSGVO", "GDPR", "BDSG", "BauGB", "BBauG", "BauNVO", "StVG", "StVO"]}, "description": "Only decisions that cite any section of these statutes."},
     "limit": {"type": "integer", "description": "How many results per section, 1 to 10."},
+    "types": {"type": "array", "items": {"type": "string", "enum": ["laws", "decisions", "guidance"]}, "description": "Sections to search. Leave it out for the default, all three."},
     "bridge": {"type": "boolean", "description": "Let the server add German legal register terms to the query. The default is true."}
   },
   "required": ["query"],
@@ -63,7 +64,8 @@ const getNormSchema = `{
   "type": "object",
   "properties": {
     "reference": {"type": "string", "description": "The norm, for example \"§ 535 BGB\" or \"Art. 6 DSGVO\". One norm, not a range."},
-    "jurisdiction": {"type": "string", "enum": ["DE", "EU"], "description": "Only needed when the abbreviation belongs to both German and EU law."}
+    "jurisdiction": {"type": "string", "enum": ["DE", "EU"], "description": "Only needed when the abbreviation belongs to both German and EU law."},
+    "as_of": {"type": "string", "description": "Optional historical date as YYYY-MM-DD to read the version in force then."}
   },
   "required": ["reference"],
   "additionalProperties": false

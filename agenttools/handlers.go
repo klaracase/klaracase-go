@@ -121,6 +121,15 @@ type lawHit struct {
 	Confidence   string `json:"confidence,omitempty"`
 }
 
+type guidanceHit struct {
+	ID           string `json:"id"`
+	Title        string `json:"title"`
+	Abbreviation string `json:"abbreviation"`
+	Fundstelle   string `json:"fundstelle,omitempty"`
+	Snippet      string `json:"snippet"`
+	Confidence   string `json:"confidence,omitempty"`
+}
+
 func crossTypeSearch(ctx context.Context, c *klaracase.Client, input json.RawMessage) (any, error) {
 	var p klaracase.CrossTypeSearchParams
 	if err := decodeInput(input, &p); err != nil {
@@ -132,6 +141,7 @@ func crossTypeSearch(ctx context.Context, c *klaracase.Client, input json.RawMes
 	}
 	laws := []lawHit{}
 	decisions := []decisionHit{}
+	guidance := []guidanceHit{}
 	if res.Sections != nil {
 		for _, l := range res.Sections.Laws {
 			laws = append(laws, lawHit{
@@ -140,15 +150,26 @@ func crossTypeSearch(ctx context.Context, c *klaracase.Client, input json.RawMes
 			})
 		}
 		decisions = slimDecisionHits(res.Sections.Decisions)
+		for _, g := range res.Sections.Guidance {
+			gh := guidanceHit{
+				ID: g.ID, Title: g.Title, Abbreviation: g.Abbreviation,
+				Snippet: g.Snippet, Confidence: string(g.Confidence),
+			}
+			if g.Fundstelle != nil {
+				gh.Fundstelle = *g.Fundstelle
+			}
+			guidance = append(guidance, gh)
+		}
 	}
 	return struct {
 		Laws           []lawHit      `json:"laws"`
 		Decisions      []decisionHit `json:"decisions"`
+		Guidance       []guidanceHit `json:"guidance,omitempty"`
 		TotalAvailable *count        `json:"total_available,omitempty"`
 		Truncated      bool          `json:"truncated"`
 		Note           string        `json:"fortgeltung_note"`
 		Credits        *credits      `json:"credits,omitempty"`
-	}{laws, decisions, countOf(res.TotalAvailable), res.Truncated, fortgeltungNote, creditsOf(&res.Envelope)}, nil
+	}{laws, decisions, guidance, countOf(res.TotalAvailable), res.Truncated, fortgeltungNote, creditsOf(&res.Envelope)}, nil
 }
 
 // getDecisionInput is the input of get_decision: the id and the optional slice parameters.

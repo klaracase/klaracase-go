@@ -65,6 +65,8 @@ type CrossTypeSearchParams struct {
 	CitedStatutes []Statute `json:"cited_statutes,omitzero"`
 	// Limit is the number of results per section, 1 to 10. Zero leaves it to the server.
 	Limit int `json:"limit,omitzero"`
+	// Types filters the sections to return: subset of "laws", "decisions", "guidance". Sent as types[].
+	Types []string `json:"types,omitzero"`
 	// Bridge allows the server to add register terms to the query. The server default is true.
 	Bridge *bool `json:"bridge,omitzero"`
 }
@@ -105,6 +107,58 @@ type CitationsParams struct {
 type GetNormParams struct {
 	// Jurisdiction is DE or EU. It is only read when the abbreviation is ambiguous.
 	Jurisdiction Jurisdiction `json:"jurisdiction,omitzero"`
+	// AsOf is an optional historical date (YYYY-MM-DD).
+	AsOf string `json:"as_of,omitzero"`
+}
+
+// GetGuidanceParams are the optional parameters of Guidance.Get.
+type GetGuidanceParams struct {
+	// Section is an optional anchor inside a set the reference names whole, e.g. "R 4.5" or "Abschn. 3.1".
+	Section string `json:"section,omitzero"`
+	// MaxChars is the maximum characters of text to return (default 40000, minimum 500).
+	MaxChars int `json:"max_chars,omitzero"`
+}
+
+// CreateResearchRoomParams are the parameters of ResearchRooms.Create. Question is required.
+type CreateResearchRoomParams struct {
+	// Question is the user's question the room answers (3 to 500 characters). Required.
+	Question string `json:"question"`
+	// Sources are 1 to 40 sources of the room (decisions, norms and guidance texts).
+	Sources []string `json:"sources,omitzero"`
+	// Name is an optional title the user typed for the room.
+	Name string `json:"name,omitzero"`
+	// Connections are at most 120 connections between sources.
+	Connections []ResearchRoomConnection `json:"connections,omitzero"`
+	// Order specifies how the room orders its sources (e.g. "time", "court", "group").
+	Order string `json:"order,omitzero"`
+	// Groups defines lines of case law (at most 12).
+	Groups []ResearchRoomGroup `json:"groups,omitzero"`
+	// Curate is "passed" (default) or "auto".
+	Curate string `json:"curate,omitzero"`
+	// Confirmed is false (default) for a free preview, or true to store the room.
+	Confirmed *bool `json:"confirmed,omitzero"`
+}
+
+// ResearchRoomConnection connects two sources in a research room.
+type ResearchRoomConnection struct {
+	// From is one of the sources as passed.
+	From string `json:"from"`
+	// To is another source as passed.
+	To string `json:"to"`
+	// Kind is the relationship kind (e.g. "cites", "follows", "departs_from", "same_line", "applies_norm", "cites_norm").
+	Kind string `json:"kind"`
+	// ReasonCode is why the connection matters (e.g. "leading_decision", "confirms_line", "narrows", "extends", "opposite_view", "legal_basis").
+	ReasonCode string `json:"reason_code,omitzero"`
+}
+
+// ResearchRoomGroup groups sources in a research room.
+type ResearchRoomGroup struct {
+	// ID is a short slug, e.g. "line-1".
+	ID string `json:"id"`
+	// Lead is the leading member of the group.
+	Lead string `json:"lead,omitzero"`
+	// Members are sources of the room belonging to this group.
+	Members []string `json:"members"`
 }
 
 // CreateDatapackageParams are the parameters of Datapackages.Create. IDs is required.

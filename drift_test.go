@@ -37,7 +37,9 @@ var exampleTypes = map[string]reflect.Type{
 	"decisions.citations.json":            reflect.TypeFor[CitationsResponse](),
 	"decisions.search.json":               reflect.TypeFor[DecisionSearchResponse](),
 	"decisions.show.json":                 reflect.TypeFor[DecisionResponse](),
+	"guidance.show.json":                  reflect.TypeFor[GuidanceResponse](),
 	"norms.show.json":                     reflect.TypeFor[NormResponse](),
+	"research-rooms.store.json":           reflect.TypeFor[ResearchRoomResponse](),
 	"search.json":                         reflect.TypeFor[CrossTypeSearchResponse](),
 }
 
@@ -67,7 +69,9 @@ var contractTypes = map[string]reflect.Type{
 	"GET /corpus/facets/{field}":               reflect.TypeFor[FacetsResponse](),
 	"POST /datapackages":                       reflect.TypeFor[DatapackageResponse](),
 	"GET /decisions/{id}":                      reflect.TypeFor[DecisionResponse](),
+	"GET /guidance/{reference}":                reflect.TypeFor[GuidanceResponse](),
 	"GET /norms/{reference}":                   reflect.TypeFor[NormResponse](),
+	"POST /research-rooms":                     reflect.TypeFor[ResearchRoomResponse](),
 	"GET /decisions/search":                    reflect.TypeFor[DecisionSearchResponse](),
 	"GET /search":                              reflect.TypeFor[CrossTypeSearchResponse](),
 }
@@ -407,6 +411,7 @@ var modelRoots = []reflect.Type{
 	reflect.TypeFor[NormResponse](), reflect.TypeFor[DatapackageResponse](),
 	reflect.TypeFor[CitationCheckRun](), reflect.TypeFor[CitationCheckDocument](),
 	reflect.TypeFor[CoverageResponse](), reflect.TypeFor[FacetsResponse](),
+	reflect.TypeFor[GuidanceResponse](), reflect.TypeFor[ResearchRoomResponse](),
 }
 
 // reachableStructs collects the struct types reachable from the roots through fields.

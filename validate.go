@@ -146,3 +146,11 @@ func validateCitationCheck(p CreateCitationCheckParams) error {
 	f.date("reference_date", p.ReferenceDate)
 	return f.err()
 }
+
+func validateResearchRoom(p CreateResearchRoomParams) error {
+	f := fieldErrors{}
+	if p.Question == "" {
+		f.add("question", "Question is required")
+	}
+	return f.err()
+}

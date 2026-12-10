@@ -36,7 +36,7 @@
     "assert": {
       "meta.status": 200,
       "meta.api_release": "0.95.0",
-      "credits.cost": 1
+      "credits.cost": 0
     }
   }
 }

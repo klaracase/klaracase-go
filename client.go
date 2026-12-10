@@ -39,6 +39,10 @@ type Client struct {
 	CitationCheckDocuments *CitationCheckDocumentsService
 	// Corpus reports what the corpus holds. Both calls are free.
 	Corpus *CorpusService
+	// Guidance reads administrative guidance texts (BMF letters, Richtlinien).
+	Guidance *GuidanceService
+	// ResearchRooms creates or previews research rooms.
+	ResearchRooms *ResearchRoomsService
 
 	token         string
 	baseURL       string
@@ -193,6 +197,8 @@ func New(token string, opts ...Option) (*Client, error) {
 	c.CitationChecks = &CitationChecksService{c: c}
 	c.CitationCheckDocuments = &CitationCheckDocumentsService{c: c}
 	c.Corpus = &CorpusService{c: c}
+	c.Guidance = &GuidanceService{c: c}
+	c.ResearchRooms = &ResearchRoomsService{c: c}
 	return c, nil
 }
 
@@ -223,6 +229,7 @@ func (c *Client) Search(ctx context.Context, p CrossTypeSearchParams, opts ...Re
 	q.str("cited_norm", p.CitedNorm)
 	addList(&q, "cited_statutes", p.CitedStatutes)
 	q.num("limit", p.Limit)
+	addList(&q, "types", p.Types)
 	q.boolp("bridge", p.Bridge)
 	out := new(CrossTypeSearchResponse)
 	err := c.do(ctx, request{method: http.MethodGet, endpoint: "GET /search", path: "/search", query: q, opts: opts}, out)

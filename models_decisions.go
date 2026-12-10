@@ -40,6 +40,12 @@ type DecisionResponse struct {
 	Court string `json:"court"`
 	// Date is the decision date.
 	Date Date `json:"date"`
+	// Fundstelle is the printed citation of the decision.
+	Fundstelle string `json:"fundstelle"`
+	// CorpusURL is the address of the decision on klaracase.de.
+	CorpusURL string `json:"corpus_url"`
+	// SourceURL is the address of the decision at the official publisher.
+	SourceURL string `json:"source_url"`
 	// Jurisdiction is DE for German decisions.
 	Jurisdiction Jurisdiction `json:"jurisdiction"`
 	// Metadata holds the document type, the ECLI and the file numbers.

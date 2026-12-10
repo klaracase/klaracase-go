@@ -261,7 +261,7 @@ func dispatch(t *testing.T, ctx context.Context, c *Client, group *string, metho
 			Branch: Branch(a.str("branch")), DateFrom: Date(a.str("date_from")), DateTo: Date(a.str("date_to")),
 			Mode: Mode(a.str("mode")), DocumentType: DocumentType(a.str("document_type")),
 			CitedNorm: a.str("cited_norm"), CitedStatutes: a.statutes("cited_statutes"),
-			Limit: a.num("limit"), Bridge: a.boolp("bridge"),
+			Limit: a.num("limit"), Types: a.strs("types"), Bridge: a.boolp("bridge"),
 		}))
 	case "decisions.search":
 		return ret(c.Decisions.Search(ctx, SearchDecisionsParams{
@@ -281,7 +281,56 @@ func dispatch(t *testing.T, ctx context.Context, c *Client, group *string, metho
 			Court: a.str("court"), Date: Date(a.str("date")),
 		}))
 	case "norms.get":
-		return ret(c.Norms.Get(ctx, a.str("reference"), GetNormParams{Jurisdiction: Jurisdiction(a.str("jurisdiction"))}))
+		return ret(c.Norms.Get(ctx, a.str("reference"), GetNormParams{
+			Jurisdiction: Jurisdiction(a.str("jurisdiction")),
+			AsOf:         a.str("as_of"),
+		}))
+	case "guidance.get":
+		return ret(c.Guidance.Get(ctx, a.str("reference"), GetGuidanceParams{
+			Section: a.str("section"), MaxChars: a.num("max_chars"),
+		}))
+	case "research_rooms.create":
+		var confirmed *bool
+		if rawConfirmed, ok := raw["confirmed"]; ok && rawConfirmed != nil {
+			if b, ok := rawConfirmed.(bool); ok {
+				confirmed = &b
+			}
+		}
+		var conns []ResearchRoomConnection
+		if rawConns, ok := raw["connections"].([]any); ok {
+			for _, rc := range rawConns {
+				if m, ok := rc.(map[string]any); ok {
+					conns = append(conns, ResearchRoomConnection{
+						From:       confArgs(m).str("from"),
+						To:         confArgs(m).str("to"),
+						Kind:       confArgs(m).str("kind"),
+						ReasonCode: confArgs(m).str("reason_code"),
+					})
+				}
+			}
+		}
+		var groups []ResearchRoomGroup
+		if rawGroups, ok := raw["groups"].([]any); ok {
+			for _, rg := range rawGroups {
+				if m, ok := rg.(map[string]any); ok {
+					groups = append(groups, ResearchRoomGroup{
+						ID:      confArgs(m).str("id"),
+						Lead:    confArgs(m).str("lead"),
+						Members: confArgs(m).strs("members"),
+					})
+				}
+			}
+		}
+		return ret(c.ResearchRooms.Create(ctx, CreateResearchRoomParams{
+			Question:    a.str("question"),
+			Sources:     a.strs("sources"),
+			Name:        a.str("name"),
+			Connections: conns,
+			Order:       a.str("order"),
+			Groups:      groups,
+			Curate:      a.str("curate"),
+			Confirmed:   confirmed,
+		}))
 	case "datapackages.create":
 		return ret(c.Datapackages.Create(ctx, CreateDatapackageParams{
 			IDs: a.strs("ids"), IncludeCitations: a.boolp("include_citations"),

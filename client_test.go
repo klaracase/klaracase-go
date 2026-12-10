@@ -300,7 +300,7 @@ func TestCitationCheckResponseIsTyped(t *testing.T) {
 	if f := run.Findings[0]; f.MatchedDecision == nil || f.MatchedDecision.Court != "BGH" || f.Evidence.MatchStrength != "exact" {
 		t.Errorf("finding %+v", f)
 	}
-	if run.Credits == nil || *run.Credits.Cost != 2 {
+	if run.Credits == nil || *run.Credits.Cost != 5 {
 		t.Errorf("credits %+v", run.Credits)
 	}
 }
@@ -533,6 +533,145 @@ func TestJSONBodyOmitsUnsetFieldsButKeepsFalse(t *testing.T) {
 	for _, key := range []string{"max_chars", "full_text"} {
 		if _, ok := got[key]; ok {
 			t.Errorf("%s must be absent: %v", key, got)
+		}
+	}
+}
+
+func TestGuidanceGet(t *testing.T) {
+	var seenPath, seenQuery string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenPath = r.URL.EscapedPath()
+		seenQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.122.0")
+		_, _ = w.Write(fixture(t, "examples/guidance.show.json"))
+	})
+	res, err := client.Guidance.Get(context.Background(), "R 4.5 EStR", GetGuidanceParams{
+		Section:  "R 4.5",
+		MaxChars: 2000,
+	})
+	if err != nil {
+		t.Fatalf("Guidance.Get: %v", err)
+	}
+	if seenPath != "/api/v1/guidance/R%204.5%20EStR" {
+		t.Errorf("path = %q, want /api/v1/guidance/R%%204.5%%20EStR", seenPath)
+	}
+	wantQuery := "section=R%204.5&max_chars=2000"
+	if seenQuery != wantQuery {
+		t.Errorf("query = %q, want %q", seenQuery, wantQuery)
+	}
+	if res.ID != "01a1af08-3e92-7003-a911-da35965dec12" || res.ArtifactType != ArtifactTypeAdminGuidance || res.Issuer != "BMF" {
+		t.Errorf("unexpected guidance response: %+v", res)
+	}
+	if res.Section == nil || res.Section.Anchor != "R 4.5" || res.Section.Title != "Einnahmenüberschussrechnung" {
+		t.Errorf("unexpected section: %+v", res.Section)
+	}
+	if res.Version == nil || res.Version.ID != "01a1af08-3ea6-72d0-93a8-60822d418bc9" {
+		t.Errorf("unexpected version: %+v", res.Version)
+	}
+}
+
+func TestResearchRoomsCreatePreviewAndStored(t *testing.T) {
+	var seenMethod, seenPath string
+	var seenBody map[string]any
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenMethod = r.Method
+		seenPath = r.URL.Path
+		_ = json.NewDecoder(r.Body).Decode(&seenBody)
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.122.0")
+		_, _ = w.Write(fixture(t, "examples/research-rooms.store.json"))
+	})
+	res, err := client.ResearchRooms.Create(context.Background(), CreateResearchRoomParams{
+		Question: "Wann darf der Vermieter wegen Eigenbedarfs kündigen?",
+		Sources:  []string{"VIII ZR 45/19", "§ 573 BGB"},
+		Connections: []ResearchRoomConnection{
+			{From: "VIII ZR 45/19", To: "§ 573 BGB", Kind: "applies_norm", ReasonCode: "legal_basis"},
+		},
+		Order:     "time",
+		Groups:    []ResearchRoomGroup{{ID: "line-1", Lead: "VIII ZR 45/19", Members: []string{"VIII ZR 45/19"}}},
+		Curate:    "passed",
+		Confirmed: Bool(false),
+	})
+	if err != nil {
+		t.Fatalf("ResearchRooms.Create: %v", err)
+	}
+	if seenMethod != http.MethodPost || seenPath != "/api/v1/research-rooms" {
+		t.Errorf("seen %s %s", seenMethod, seenPath)
+	}
+	if seenBody["question"] != "Wann darf der Vermieter wegen Eigenbedarfs kündigen?" || seenBody["confirmed"] != false {
+		t.Errorf("seenBody = %v", seenBody)
+	}
+	if res.Status != "preview" || res.Counts == nil || res.Counts.SourcesPassed != 3 {
+		t.Errorf("unexpected response: %+v", res)
+	}
+	if res.Price == nil || !res.Price.CoveredByPlan || res.Price.Allowance == nil || res.Price.Allowance.Left != 2 {
+		t.Errorf("unexpected price/allowance: %+v", res.Price)
+	}
+}
+
+func TestSearchTypesParameter(t *testing.T) {
+	var seenQuery string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.122.0")
+		_, _ = w.Write(fixture(t, "examples/search.json"))
+	})
+	_, err := client.Search(context.Background(), CrossTypeSearchParams{
+		Query: "Untreue",
+		Types: []string{"laws", "guidance"},
+	})
+	if err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	if !strings.Contains(seenQuery, "types%5B%5D=laws") || !strings.Contains(seenQuery, "types%5B%5D=guidance") {
+		t.Errorf("query %q should have types[]=laws and types[]=guidance", seenQuery)
+	}
+}
+
+func TestNormsGetAsOf(t *testing.T) {
+	var seenQuery string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.122.0")
+		_, _ = w.Write(fixture(t, "examples/norms.show.json"))
+	})
+	res, err := client.Norms.Get(context.Background(), "§ 535 BGB", GetNormParams{
+		Jurisdiction: JurisdictionDE,
+		AsOf:         "2024-01-01",
+	})
+	if err != nil {
+		t.Fatalf("Norms.Get: %v", err)
+	}
+	if !strings.Contains(seenQuery, "as_of=2024-01-01") || !strings.Contains(seenQuery, "jurisdiction=DE") {
+		t.Errorf("query = %q, want as_of=2024-01-01 and jurisdiction=DE", seenQuery)
+	}
+	if res.CorpusURL != "https://klaracase.de/laws/0193b0c4-5f1e-7a2b-9c3d-4e5f6a7b8c9d" {
+		t.Errorf("CorpusURL = %q", res.CorpusURL)
+	}
+	if res.Statutes == nil || res.Statutes.Remaining != 299 || res.Statutes.Cap != 300 {
+		t.Errorf("Statutes = %+v", res.Statutes)
+	}
+}
+
+func TestCorpusFacetsNewFields(t *testing.T) {
+	for _, field := range []FacetField{FacetIssuer, FacetGuidanceKind, FacetSubjectArea} {
+		var seenPath string
+		client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			seenPath = r.URL.Path
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("X-Klaracase-Api-Release", "0.122.0")
+			_, _ = w.Write(fixture(t, "examples/corpus.facets.json"))
+		})
+		_, err := client.Corpus.Facets(context.Background(), field, FacetsParams{})
+		if err != nil {
+			t.Fatalf("Facets(%s): %v", field, err)
+		}
+		want := "/api/v1/corpus/facets/" + string(field)
+		if seenPath != want {
+			t.Errorf("path = %q, want %q", seenPath, want)
 		}
 	}
 }

@@ -47,7 +47,7 @@
       "neighbours.previous": "§ 534 BGB",
       "neighbours.next": "§ 536 BGB",
       "links.self_url": "/api/v1/norms/%C2%A7%20535%20BGB",
-      "credits.cost": 1,
+      "credits.cost": 0,
       "credits.credits_remaining": 27
     }
   }

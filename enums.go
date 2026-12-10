@@ -86,6 +86,12 @@ const (
 	FacetLawType FacetField = "law_type"
 	// FacetCitedNorms counts the norms of one statute family that decisions cite. It needs FacetsParams.Norm.
 	FacetCitedNorms FacetField = "cited_norms"
+	// FacetIssuer counts administrative guidance per issuer.
+	FacetIssuer FacetField = "issuer"
+	// FacetGuidanceKind counts administrative guidance per guidance kind.
+	FacetGuidanceKind FacetField = "guidance_kind"
+	// FacetSubjectArea counts administrative guidance per subject area.
+	FacetSubjectArea FacetField = "subject_area"
 )
 
 // Verdict is the result of the check of one citation. The set is closed on the server. A
@@ -222,6 +228,21 @@ const (
 	ArtifactTypeLaw ArtifactType = "LAW"
 	// ArtifactTypeDecision is a decision hit.
 	ArtifactTypeDecision ArtifactType = "DECISION"
+	// ArtifactTypeAdminGuidance is an administrative guidance hit.
+	ArtifactTypeAdminGuidance ArtifactType = "ADMIN_GUIDANCE"
+)
+
+// SearchType is a section of a cross-type search.
+type SearchType string
+
+// Search types for cross-type search.
+const (
+	// SearchTypeLaws searches statutes.
+	SearchTypeLaws SearchType = "laws"
+	// SearchTypeDecisions searches court decisions.
+	SearchTypeDecisions SearchType = "decisions"
+	// SearchTypeGuidance searches administrative guidance texts.
+	SearchTypeGuidance SearchType = "guidance"
 )
 
 // Confidence bands the relevance of a search hit.

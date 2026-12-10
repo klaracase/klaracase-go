@@ -30,6 +30,12 @@ type CitationCheckDocumentsService struct{ c *Client }
 // CorpusService groups the free corpus reports. Use Client.Corpus.
 type CorpusService struct{ c *Client }
 
+// GuidanceService groups the administrative guidance operations. Use Client.Guidance.
+type GuidanceService struct{ c *Client }
+
+// ResearchRoomsService groups the research room operations. Use Client.ResearchRooms.
+type ResearchRoomsService struct{ c *Client }
+
 // Search finds court decisions (GET /decisions/search). It costs 1 credit.
 func (s *DecisionsService) Search(ctx context.Context, p SearchDecisionsParams, opts ...RequestOption) (*DecisionSearchResponse, error) {
 	if err := validateSearchDecisions(p); err != nil {
@@ -102,6 +108,7 @@ func (s *NormsService) Get(ctx context.Context, reference string, p GetNormParam
 	}
 	var q query
 	q.str("jurisdiction", string(p.Jurisdiction))
+	q.str("as_of", p.AsOf)
 	out := new(NormResponse)
 	if err := s.c.do(ctx, request{method: http.MethodGet, endpoint: "GET /norms/{reference}", path: "/norms/" + escapeSegment(reference), query: q, opts: opts}, out); err != nil {
 		return nil, err
@@ -328,6 +335,39 @@ func (s *CorpusService) Facets(ctx context.Context, field FacetField, p FacetsPa
 	q.str("prefix", p.Prefix)
 	out := new(FacetsResponse)
 	if err := s.c.do(ctx, request{method: http.MethodGet, endpoint: "GET /corpus/facets/{field}", path: "/corpus/facets/" + escapeSegment(string(field)), query: q, opts: opts}, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Get reads one German administrative guidance text (GET /guidance/{reference}),
+// for example a BMF letter or a section of EStR/UStAE. It costs 1 credit.
+func (s *GuidanceService) Get(ctx context.Context, reference string, p GetGuidanceParams, opts ...RequestOption) (*GuidanceResponse, error) {
+	if reference == "" {
+		return nil, clientValidation("reference", "reference is required")
+	}
+	var q query
+	q.str("section", p.Section)
+	q.num("max_chars", p.MaxChars)
+	out := new(GuidanceResponse)
+	if err := s.c.do(ctx, request{method: http.MethodGet, endpoint: "GET /guidance/{reference}", path: "/guidance/" + escapeSegment(reference), query: q, opts: opts}, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// Create creates or previews a research room (POST /research-rooms).
+// Send with Confirmed nil or false for a free preview, or true to store the room.
+func (s *ResearchRoomsService) Create(ctx context.Context, p CreateResearchRoomParams, opts ...RequestOption) (*ResearchRoomResponse, error) {
+	if err := validateResearchRoom(p); err != nil {
+		return nil, err
+	}
+	req, err := jsonRequest("POST /research-rooms", "/research-rooms", p, opts)
+	if err != nil {
+		return nil, err
+	}
+	out := new(ResearchRoomResponse)
+	if err := s.c.do(ctx, req, out); err != nil {
 		return nil, err
 	}
 	return out, nil

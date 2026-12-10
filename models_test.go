@@ -256,3 +256,56 @@ func TestCreditsAPIBudgetKeepsUnknownKeys(t *testing.T) {
 		t.Errorf("credits %+v budget %+v", c, c.APIBudget)
 	}
 }
+
+func TestGuidanceResponseDecoding(t *testing.T) {
+	res := decodeExample[GuidanceResponse](t, "guidance.show")
+	if res.ID != "01a1af08-3e92-7003-a911-da35965dec12" {
+		t.Errorf("ID = %q", res.ID)
+	}
+	if res.ArtifactType != ArtifactTypeAdminGuidance {
+		t.Errorf("ArtifactType = %q", res.ArtifactType)
+	}
+	if res.RequestedReference != "R 4.5 EStR" || res.Fundstelle != "R 4.5 EStR" {
+		t.Errorf("references: %q %q", res.RequestedReference, res.Fundstelle)
+	}
+	if res.Issuer != "BMF" || res.GuidanceKind != "directive" || res.SubjectArea != "Einkommensteuer" {
+		t.Errorf("metadata: %q %q %q", res.Issuer, res.GuidanceKind, res.SubjectArea)
+	}
+	if res.Section == nil || res.Section.Anchor != "R 4.5" || res.Section.Title != "Einnahmenüberschussrechnung" {
+		t.Errorf("section: %+v", res.Section)
+	}
+	if res.Version == nil || res.Version.ID != "01a1af08-3ea6-72d0-93a8-60822d418bc9" {
+		t.Errorf("version: %+v", res.Version)
+	}
+	if cost, ok := res.Cost(); !ok || cost != 1 {
+		t.Errorf("Cost = %d, %v", cost, ok)
+	}
+	if left, ok := res.CreditsRemaining(); !ok || left != 19 {
+		t.Errorf("CreditsRemaining = %d, %v", left, ok)
+	}
+}
+
+func TestResearchRoomResponseDecoding(t *testing.T) {
+	res := decodeExample[ResearchRoomResponse](t, "research-rooms.store")
+	if res.Status != "preview" {
+		t.Errorf("Status = %q", res.Status)
+	}
+	if res.Organization == nil || res.Organization.Name != "Beispiel Kanzlei" {
+		t.Errorf("Organization = %+v", res.Organization)
+	}
+	if res.Question != "Wann darf der Vermieter wegen Eigenbedarfs kündigen?" {
+		t.Errorf("Question = %q", res.Question)
+	}
+	if res.Counts == nil || res.Counts.SourcesPassed != 3 || res.Counts.Decisions != 2 || res.Counts.Norms != 1 {
+		t.Errorf("Counts = %+v", res.Counts)
+	}
+	if len(res.DroppedConnections) != 1 || res.DroppedConnections[0].Reason != "not_in_graph" {
+		t.Errorf("DroppedConnections = %+v", res.DroppedConnections)
+	}
+	if res.Price == nil || res.Price.Credits != 0 || !res.Price.CoveredByPlan {
+		t.Errorf("Price = %+v", res.Price)
+	}
+	if res.Price.Allowance == nil || res.Price.Allowance.Included != 3 || res.Price.Allowance.Left != 2 {
+		t.Errorf("Allowance = %+v", res.Price.Allowance)
+	}
+}

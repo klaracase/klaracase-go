@@ -108,11 +108,13 @@ the code `client_validation`.
 |---|---|---|
 | `client.Decisions.Search(ctx, SearchDecisionsParams{...})` | `GET /decisions/search` | 1 |
 | `client.Search(ctx, CrossTypeSearchParams{...})` | `GET /search` | 1 |
-| `client.Decisions.Get(ctx, id, GetDecisionParams{...})` | `GET /decisions/{id}` | 1 |
-| `client.Decisions.Citations(ctx, id, CitationsParams{...})` | `GET /decisions/{id}/citations` | 2 |
-| `client.Norms.Get(ctx, "§ 535 BGB", GetNormParams{...})` | `GET /norms/{reference}` | 1 |
-| `client.Datapackages.Create(ctx, CreateDatapackageParams{IDs: ...})` | `POST /datapackages` | 5 |
-| `client.CitationChecks.Create(ctx, CreateCitationCheckParams{...})` | `POST /citation-checks` | from 2 |
+| `client.Decisions.Get(ctx, id, GetDecisionParams{...})` | `GET /decisions/{id}` | 2 |
+| `client.Decisions.Citations(ctx, id, CitationsParams{...})` | `GET /decisions/{id}/citations` | 3 |
+| `client.Norms.Get(ctx, "§ 535 BGB", GetNormParams{...})` | `GET /norms/{reference}` | free (allowance) |
+| `client.Guidance.Get(ctx, "R 4.5 EStR", GetGuidanceParams{...})` | `GET /guidance/{reference}` | 1 (set index free) |
+| `client.ResearchRooms.Create(ctx, CreateResearchRoomParams{...})` | `POST /research-rooms` | preview free; allowance then 10 |
+| `client.Datapackages.Create(ctx, CreateDatapackageParams{IDs: ...})` | `POST /datapackages` | 1 per decision |
+| `client.CitationChecks.Create(ctx, CreateCitationCheckParams{...})` | `POST /citation-checks` | from 5 |
 | `client.CitationChecks.Get(ctx, runID)` | `GET /citation-checks/{run}` | free |
 | `client.CitationCheckDocuments.Upload(ctx, UploadParams{...})` | `POST /citation-check-documents` | free |
 | `client.CitationCheckDocuments.Get(ctx, id)` | `GET /citation-check-documents/{document}` | free |
@@ -190,6 +192,43 @@ Set exactly one of `Text` and `DocumentID`. If you set both or neither, `Create`
 
 The client reads the whole file into memory before the first attempt. A retry then sends the same
 bytes.
+
+## Read administrative tax guidance
+
+Read a German administrative guidance text (a BMF letter or a section of EStR, UStAE, etc.) with
+`Guidance.Get`:
+
+```go
+text, err := client.Guidance.Get(ctx, "R 4.5 EStR", klaracase.GetGuidanceParams{
+	Section: "R 4.5",
+})
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(text.Title, text.Section.Title)
+```
+
+## Create or preview a research room
+
+A research room stores a map of decisions, norms and guidance around one question, showing only
+the connections confirmed by the citation graph. Send with `Confirmed: nil` or `Bool(false)` for a
+free preview showing counts, dropped connections and pricing, then call again with `Confirmed: Bool(true)`
+to store it:
+
+```go
+room, err := client.ResearchRooms.Create(ctx, klaracase.CreateResearchRoomParams{
+	Question: "Wann darf der Vermieter wegen Eigenbedarfs kündigen?",
+	Sources:  []string{"VIII ZR 45/19", "§ 573 BGB"},
+	Connections: []klaracase.ResearchRoomConnection{
+		{From: "VIII ZR 45/19", To: "§ 573 BGB", Kind: "applies_norm"},
+	},
+	Confirmed: klaracase.Bool(false), // preview
+})
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println("Room status:", room.Status, "Price in credits:", room.Price.Credits)
+```
 
 ## Handle errors
 
@@ -423,9 +462,10 @@ this logger too (or to `slog.Default()` when you set none).
 
 ## Credits, API budget and limits
 
-Most calls cost credits. Search costs 1 credit, `Decisions.Get` costs 2, `Norms.Get` is free
+Most calls cost credits. Search and guidance cost 1 credit, `Decisions.Get` costs 2, `Norms.Get` is free
 within the daily statute allowance, `Decisions.Citations` costs 3, `Datapackages.Create` costs
-1 credit per decision (up to 10 for 10 decisions), and a citation check costs as shown
+1 credit per decision (up to 10 for 10 decisions), `ResearchRooms.Create` previews free and uses the
+plan room allowance (then 10 credits per room), and a citation check costs as shown
 above. Uploads, `CitationChecks.Get`, `Corpus.Coverage` and `Corpus.Facets` are free. One charge
 covers one operation on one subject per organization and credit period. The same call
 again in that credit period costs 0. The API sends no `Idempotency-Key` header.

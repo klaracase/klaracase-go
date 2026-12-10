@@ -54,7 +54,7 @@
       "partial": false,
       "payload_truncated": false,
       "credits.metered": true,
-      "credits.cost": 2,
+      "credits.cost": 5,
       "credits.credits_remaining": 18
     }
   }

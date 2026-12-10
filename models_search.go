@@ -66,6 +66,10 @@ type DecisionHit struct {
 	FortgeltungChecked bool `json:"fortgeltung_checked"`
 	// FortgeltungNote warns that the decision may have been quashed or superseded. Show it.
 	FortgeltungNote string `json:"fortgeltung_note"`
+	// CorpusURL is the address of the decision on klaracase.de.
+	CorpusURL string `json:"corpus_url,omitempty"`
+	// SourceURL is the address of the decision at the official publisher.
+	SourceURL string `json:"source_url,omitempty"`
 	// DateSource says where the stored date comes from. The server sends it for a scanned
 	// decision whose date may be wrong. The value is kept raw because its shape is not fixed.
 	DateSource json.RawMessage `json:"date_source,omitempty"`
@@ -136,18 +140,58 @@ type LawHit struct {
 	LawType string `json:"law_type"`
 	// Jurisdiction is DE, EU or XI.
 	Jurisdiction Jurisdiction `json:"jurisdiction"`
+	// CorpusURL is the address of the statute on klaracase.de.
+	CorpusURL string `json:"corpus_url,omitempty"`
 	// Confidence is the confidence band of the hit.
 	Confidence Confidence `json:"confidence"`
 	// Extra holds unknown keys.
 	Extra map[string]json.RawMessage `json:"-"`
 }
 
-// SearchSections holds the two result lists of a cross type search.
+// SearchSections holds the result lists of a cross type search.
 type SearchSections struct {
 	// Laws are statute hits.
 	Laws []LawHit `json:"laws"`
 	// Decisions are decision hits.
 	Decisions []DecisionHit `json:"decisions"`
+	// Guidance are administrative guidance hits.
+	Guidance []GuidanceHit `json:"guidance,omitempty"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// GuidanceHit is one administrative guidance row of a cross type search.
+type GuidanceHit struct {
+	// ID is the UUID of the guidance document or section.
+	ID string `json:"id"`
+	// ArtifactType is "ADMIN_GUIDANCE".
+	ArtifactType ArtifactType `json:"artifact_type"`
+	// Title is the title of the guidance text.
+	Title string `json:"title"`
+	// Snippet is the best passage, with <mark> tags.
+	Snippet string `json:"snippet"`
+	// Snippets lists the matching passages.
+	Snippets []Snippet `json:"snippets,omitempty"`
+	// ChunkTitle names the section anchor or title, or nil.
+	ChunkTitle *string `json:"chunk_title,omitempty"`
+	// RnRange is nil for a guidance row.
+	RnRange *string `json:"rn_range,omitempty"`
+	// Fundstelle is the printed or official citation of the guidance text.
+	Fundstelle *string `json:"fundstelle,omitempty"`
+	// Abbreviation is the guidance abbreviation, for example "EStR".
+	Abbreviation string `json:"abbreviation,omitempty"`
+	// Issuer is the issuing authority, for example "BMF".
+	Issuer string `json:"issuer,omitempty"`
+	// GuidanceKind is the kind of guidance, for example "directive" or "letter".
+	GuidanceKind string `json:"guidance_kind,omitempty"`
+	// SubjectArea is the subject area, for example "Einkommensteuer".
+	SubjectArea string `json:"subject_area,omitempty"`
+	// CorpusURL is the address of the guidance text on klaracase.de.
+	CorpusURL string `json:"corpus_url,omitempty"`
+	// SourceURL is the address of the guidance text at the official publisher.
+	SourceURL string `json:"source_url,omitempty"`
+	// Confidence is the confidence band of the hit.
+	Confidence Confidence `json:"confidence,omitempty"`
 	// Extra holds unknown keys.
 	Extra map[string]json.RawMessage `json:"-"`
 }
@@ -168,12 +212,14 @@ type SectionTotal struct {
 	Extra map[string]json.RawMessage `json:"-"`
 }
 
-// SectionTotals holds the accounting of both sections.
+// SectionTotals holds the accounting of the sections.
 type SectionTotals struct {
 	// Laws is the accounting of the statute section.
 	Laws *SectionTotal `json:"laws"`
 	// Decisions is the accounting of the decision section.
 	Decisions *SectionTotal `json:"decisions"`
+	// Guidance is the accounting of the administrative guidance section.
+	Guidance *SectionTotal `json:"guidance,omitempty"`
 	// Extra holds unknown keys.
 	Extra map[string]json.RawMessage `json:"-"`
 }
@@ -243,6 +289,12 @@ func (x *DecisionSearchResponse) UnmarshalJSON(b []byte) error {
 // UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
 func (x *LawHit) UnmarshalJSON(b []byte) error {
 	type plain LawHit
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *GuidanceHit) UnmarshalJSON(b []byte) error {
+	type plain GuidanceHit
 	return decodeWithExtra(b, (*plain)(x), &x.Extra)
 }
 
