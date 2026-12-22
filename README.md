@@ -99,7 +99,8 @@ sent as it is. The server decides what it accepts.
 
 The client checks only what needs no server and sends nothing when a check fails: a missing
 required value, a date that is not `YYYY-MM-DD`, `DateFrom` after `DateTo`, `RnFrom` after `RnTo`,
-and a datapackage that does not hold 1 to 10 ids. The error is a `*klaracase.ValidationError` with
+a datapackage that does not hold 1 to 10 ids, and a Tatbestandskatalog search without `TBNR` or
+`Query` or with `Limit` outside 1 to 25. The error is a `*klaracase.ValidationError` with
 the code `client_validation`.
 
 ## Operations
@@ -112,6 +113,8 @@ the code `client_validation`.
 | `client.Decisions.Citations(ctx, id, CitationsParams{...})` | `GET /decisions/{id}/citations` | 3 |
 | `client.Norms.Get(ctx, "§ 535 BGB", GetNormParams{...})` | `GET /norms/{reference}` | free (allowance) |
 | `client.Guidance.Get(ctx, "R 4.5 EStR", GetGuidanceParams{...})` | `GET /guidance/{reference}` | 1 (set index free) |
+| `client.ReferenceValues.SearchTatbestandskatalog(ctx, TatbestandskatalogSearchParams{...})` | `GET /reference-values/tatbestandskatalog` | free |
+| `client.ReferenceValues.GetTatbestandskatalog(ctx, "137618", TatbestandskatalogGetParams{...})` | `GET /reference-values/tatbestandskatalog/{tbnr}` | free |
 | `client.ResearchRooms.Create(ctx, CreateResearchRoomParams{...})` | `POST /research-rooms` | preview free; allowance then 10 |
 | `client.Datapackages.Create(ctx, CreateDatapackageParams{IDs: ...})` | `POST /datapackages` | 1 per decision |
 | `client.CitationChecks.Create(ctx, CreateCitationCheckParams{...})` | `POST /citation-checks` | from 5 |
@@ -207,6 +210,34 @@ if err != nil {
 }
 fmt.Println(text.Title, text.Section.Title)
 ```
+
+## Look up the KBA Tatbestandskatalog
+
+Search German traffic offence codes (Tatbestandsnummer, TBNR), standard fines in EUR, FAER points,
+driving bans and cited norms from the KBA Bundeseinheitlicher Tatbestandskatalog (BT-KAT-OWI) with
+`ReferenceValues`. Both calls are free (0 credits):
+
+```go
+hits, err := client.ReferenceValues.SearchTatbestandskatalog(ctx, klaracase.TatbestandskatalogSearchParams{
+	Query: "Rotlicht",
+	Limit: 5,
+})
+if err != nil {
+	log.Fatal(err)
+}
+for _, entry := range hits.Entries {
+	fmt.Println(entry.TBNR, entry.Norms, entry.Attribution)
+}
+
+one, err := client.ReferenceValues.GetTatbestandskatalog(ctx, "137618", klaracase.TatbestandskatalogGetParams{})
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(one.Entry.Text)
+```
+
+`Norms.Get` also serves allow-listed interstate treaties (Staatsverträge), such as `"§ 4 GlüStV 2021"`,
+with provenance and Land gazette details in `res.Treaty`.
 
 ## Create or preview a research room
 
@@ -466,7 +497,8 @@ Most calls cost credits. Search and guidance cost 1 credit, `Decisions.Get` cost
 within the daily statute allowance, `Decisions.Citations` costs 3, `Datapackages.Create` costs
 1 credit per decision (up to 10 for 10 decisions), `ResearchRooms.Create` previews free and uses the
 plan room allowance (then 10 credits per room), and a citation check costs as shown
-above. Uploads, `CitationChecks.Get`, `Corpus.Coverage` and `Corpus.Facets` are free. One charge
+above. Uploads, `CitationChecks.Get`, `Corpus.Coverage`, `Corpus.Facets` and `ReferenceValues` calls
+are free. One charge
 covers one operation on one subject per organization and credit period. The same call
 again in that credit period costs 0. The API sends no `Idempotency-Key` header.
 
@@ -618,7 +650,7 @@ no dependencies.
 
 ## Versioning
 
-This SDK is 0.x and tracks API release 0.122.0. Until 1.0, a minor version (0.1 to 0.2) may change
+This SDK is 0.x and tracks API release 0.125.0. Until 1.0, a minor version (0.1 to 0.2) may change
 the public surface, and a patch version (0.1.0 to 0.1.1) never does. Every change is listed in
 [CHANGELOG.md](CHANGELOG.md). All Klaracase SDKs bump together when the API contract changes.
 

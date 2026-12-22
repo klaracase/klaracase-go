@@ -68,6 +68,30 @@ This project follows [Semantic Versioning](https://semver.org/).
     `CodeRoomLimit`.
   - Contract fixtures synced from API 0.122.0.
 
+- API 0.125.0, additive (includes 0.123.0, 0.124.0 and 0.125.0):
+  - New `ReferenceValues` service (`client.ReferenceValues.SearchTatbestandskatalog` and
+    `client.ReferenceValues.GetTatbestandskatalog`) for the KBA Bundeseinheitlicher
+    Tatbestandskatalog (BT-KAT-OWI), with `TatbestandskatalogSearchParams`,
+    `TatbestandskatalogGetParams`, `TatbestandskatalogSearchResponse`,
+    `TatbestandskatalogEntryResponse`, `TatbestandskatalogEntry`,
+    `TatbestandskatalogFiltersApplied` and `TatbestandskatalogSource`. Both calls are free
+    (0 credits).
+  - Interstate treaties (Staatsverträge) on `client.Norms.Get`: new `NormResponse.Treaty`
+    (`*NormTreaty`) with typed nested metadata (`TreatyWork`, `TreatyEdition`,
+    `TreatyInstrument`, `TreatyStand`, `TreatyRelatedInstrument`, `TreatyLand`,
+    `TreatyVersionWindow`, `TreatyOtherEdition`, `TreatyServedCopy`), nullable
+    `NormLaw.UpstreamLastSeenAt` and `NormVersion.SourceLastSeenAt`, and flexible
+    `NormVersion.SourceFetchedAt` (`*string`) accepting both RFC 3339 timestamps and
+    YYYY-MM-DD dates.
+  - New error code `CodeEditionNotInForce` (`edition_not_in_force`, HTTP 422, non-retryable)
+    and documented norm 404 `detail_code` values (`edition_unknown`, `treaty_copy_unavailable`,
+    `treaty_version_not_held`).
+  - Widened `cited_statutes` constants in `enums.go` and `agenttools`: added `StatuteFeV`,
+    `StatuteStVZO`, `StatuteFZV`, `StatutePflVG`, `StatuteBKatV` and `StatuteKfzPflVV`.
+  - Marked `CoverageRange.Sources` and `CoverageRange.Note` deprecated (always empty since API
+    0.125.0), and updated `BranchPatent` docs to cover Bundespatentgericht and EPO Boards of Appeal.
+  - Synced contract fixtures, examples and `corpus.coverage.not_metered.json` from API 0.125.0.
+
 ### Docs
 
 - Docs: credit period wording. Credits renew per credit period: the UTC calendar month for free organizations, the paid billing period for subscribers. Unused credits do not roll over. The docs said "calendar month" for every organization.

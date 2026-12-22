@@ -148,8 +148,11 @@ func TestTimestampsAreParsed(t *testing.T) {
 		t.Errorf("document %+v", doc)
 	}
 	norm := decodeExample[NormResponse](t, "norms.show")
-	if !norm.Law.UpstreamLastSeenAt.Equal(time.Date(2026, 10, 5, 4, 17, 0, 0, time.UTC)) || norm.Version.LastAmendmentDate != "2024-12-20" {
+	if norm.Law.UpstreamLastSeenAt == nil || !norm.Law.UpstreamLastSeenAt.Equal(time.Date(2026, 10, 5, 4, 17, 0, 0, time.UTC)) || norm.Version.LastAmendmentDate != "2024-12-20" {
 		t.Errorf("norm %+v %+v", norm.Law, norm.Version)
+	}
+	if norm.Version.SourceFetchedAt == nil || *norm.Version.SourceFetchedAt != "2026-10-05T04:17:00Z" || norm.Version.SourceLastSeenAt == nil {
+		t.Errorf("norm version timestamps %+v", norm.Version)
 	}
 	if _, err := norm.Version.LastAmendmentDate.Time(); err != nil {
 		t.Error(err)
@@ -307,5 +310,68 @@ func TestResearchRoomResponseDecoding(t *testing.T) {
 	}
 	if res.Price.Allowance == nil || res.Price.Allowance.Included != 3 || res.Price.Allowance.Left != 2 {
 		t.Errorf("Allowance = %+v", res.Price.Allowance)
+	}
+}
+
+func TestNormTreatyDecoding(t *testing.T) {
+	federal := decodeExample[NormResponse](t, "norms.show")
+	if federal.Treaty != nil {
+		t.Errorf("federal norm must have nil Treaty, got %+v", federal.Treaty)
+	}
+	treaty := decodeExample[NormResponse](t, "norms.show.treaty")
+	if treaty.Treaty == nil {
+		t.Fatal("treaty norm must decode Treaty")
+	}
+	if treaty.Law.UpstreamLastSeenAt != nil || treaty.Version.SourceLastSeenAt != nil {
+		t.Errorf("treaty unchecked timestamps should be nil: %+v %+v", treaty.Law, treaty.Version)
+	}
+	if treaty.Version.SourceFetchedAt == nil || *treaty.Version.SourceFetchedAt != "2026-10-05" {
+		t.Errorf("treaty source_fetched_at = %v", treaty.Version.SourceFetchedAt)
+	}
+	if treaty.Treaty.Reading != "unofficial_consolidated_reading" || treaty.Treaty.WordingUncertain {
+		t.Errorf("unexpected treaty reading/wording: %+v", treaty.Treaty)
+	}
+	if treaty.Treaty.Version == nil || treaty.Treaty.Version.From != "2021-07-01" || treaty.Treaty.Version.Until != nil {
+		t.Errorf("unexpected treaty version window: %+v", treaty.Treaty.Version)
+	}
+	if treaty.Treaty.Edition.Instrument == nil || treaty.Treaty.Edition.Instrument.SignedOn != nil || treaty.Treaty.Edition.Instrument.SignedNote == nil {
+		t.Errorf("unexpected treaty instrument: %+v", treaty.Treaty.Edition.Instrument)
+	}
+}
+
+func TestTatbestandskatalogDecoding(t *testing.T) {
+	search := decodeExample[TatbestandskatalogSearchResponse](t, "reference-values.tatbestandskatalog")
+	if search.TotalReturned != 1 || len(search.Entries) != 1 || search.Entries[0].TBNR != "137618" {
+		t.Errorf("unexpected search response: %+v", search)
+	}
+	if search.Entries[0].Table != nil || search.Entries[0].Qualifier != nil || search.Entries[0].ValidTo != nil {
+		t.Errorf("expected null optional fields to decode as nil: %+v", search.Entries[0])
+	}
+	show := decodeExample[TatbestandskatalogEntryResponse](t, "reference-values.tatbestandskatalog.show")
+	if show.Entry == nil || show.Entry.TBNR != "137618" || show.Source == nil || show.Source.Edition != "15.1 Auflage" {
+		t.Errorf("unexpected show response: %+v", show)
+	}
+
+	// Null numeric/penalty fields decode cleanly without error.
+	var nullable TatbestandskatalogEntry
+	raw := `{"tbnr":"101000","text":"Hinweis","regelsatz_eur":null,"unit":"EUR","points":null,"driving_ban":null,"probation_category":null,"norms":"§ 1 StVO","bkat":null,"table":"Tabelle 1","qualifier":null,"valid_from":"2021-11-09","valid_to":"2025-12-31","attribution":"Quelle: KBA","source_url":"https://www.kba.de"}`
+	if err := json.Unmarshal([]byte(raw), &nullable); err != nil {
+		t.Fatalf("unmarshal nullable entry: %v", err)
+	}
+	if nullable.RegelsatzEUR != nil || nullable.Points != nil || nullable.DrivingBan != nil || nullable.BKat != nil ||
+		nullable.Table == nil || *nullable.Table != "Tabelle 1" || nullable.ValidTo == nil || *nullable.ValidTo != "2025-12-31" {
+		t.Errorf("unexpected nullable entry: %+v", nullable)
+	}
+}
+
+func TestCoverageDeprecatedFieldsRemainEmptyIn0125Fixture(t *testing.T) {
+	res := decodeExample[CoverageResponse](t, "corpus.coverage")
+	r := res.CoverageRanges.Ranges[0]
+	//lint:ignore SA1019 intentionally verifying deprecated fields keep their types and decode empty
+	sources := r.Sources //nolint:staticcheck // intentionally verifying deprecated fields keep their types and decode empty
+	//lint:ignore SA1019 intentionally verifying deprecated fields keep their types and decode empty
+	note := r.Note //nolint:staticcheck // intentionally verifying deprecated fields keep their types and decode empty
+	if sources == nil || len(sources) != 0 || note != "" {
+		t.Errorf("expected empty Sources and Note since API 0.125.0, got sources=%#v note=%q", sources, note)
 	}
 }

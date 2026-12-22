@@ -15,17 +15,17 @@ type NormLaw struct {
 	SourceAbbreviation string `json:"source_abbreviation"`
 	// OfficialName is the full name, for example "Bürgerliches Gesetzbuch".
 	OfficialName string `json:"official_name"`
-	// LawLevel is the level of the statute, for example "BUND" or "EU".
+	// LawLevel is the level of the statute, for example "BUND", "LAND" or "EU".
 	LawLevel string `json:"law_level"`
-	// Jurisdiction is DE or EU.
+	// Jurisdiction is DE, EU or a Land code such as "DE-SH".
 	Jurisdiction Jurisdiction `json:"jurisdiction"`
 	// SourceURL is the address of the page the norm text comes from.
 	SourceURL string `json:"source_url"`
-	// UpstreamStatus is the state of the source, for example "confirmed".
+	// UpstreamStatus is the state of the source, for example "confirmed" or "unchecked".
 	UpstreamStatus string `json:"upstream_status"`
-	// UpstreamLastSeenAt is the last time the source was seen. The server writes it as a UTC
-	// instant; it is parsed to the same instant.
-	UpstreamLastSeenAt time.Time `json:"upstream_last_seen_at"`
+	// UpstreamLastSeenAt is the last time the source was seen, or nil when unchecked. The server
+	// writes it as a UTC instant; it is parsed to the same instant.
+	UpstreamLastSeenAt *time.Time `json:"upstream_last_seen_at"`
 	// UpstreamMissingSince is the time the source went missing, or nil.
 	UpstreamMissingSince *time.Time `json:"upstream_missing_since"`
 	// Extra holds unknown keys.
@@ -73,10 +73,11 @@ type NormVersion struct {
 	LastAmendmentDate Date `json:"last_amendment_date"`
 	// LastAmendmentDateBasis says where LastAmendmentDate comes from.
 	LastAmendmentDateBasis string `json:"last_amendment_date_basis"`
-	// SourceFetchedAt is the time the text was fetched.
-	SourceFetchedAt time.Time `json:"source_fetched_at"`
-	// SourceLastSeenAt is the last time the source was seen.
-	SourceLastSeenAt time.Time `json:"source_last_seen_at"`
+	// SourceFetchedAt is when the text was fetched: an RFC 3339 timestamp for federal and EU
+	// norms, a YYYY-MM-DD date for interstate treaty norms, or nil.
+	SourceFetchedAt *string `json:"source_fetched_at"`
+	// SourceLastSeenAt is the last time the source was seen, or nil when unchecked.
+	SourceLastSeenAt *time.Time `json:"source_last_seen_at"`
 	// AsOf is the historical date the text was served for, or nil for the current text.
 	AsOf *Date `json:"as_of"`
 	// TextHeldFrom is the earliest date this text version was held.
@@ -133,6 +134,185 @@ type NormLinks struct {
 	Extra map[string]json.RawMessage `json:"-"`
 }
 
+// TreatyWork identifies the interstate treaty work behind a treaty norm.
+type TreatyWork struct {
+	// Key is the machine identifier of the treaty work, for example "glustv".
+	Key string `json:"key"`
+	// Title is the title of the treaty work.
+	Title string `json:"title"`
+	// Abbreviation is the common abbreviation of the treaty work, for example "GlüStV".
+	Abbreviation string `json:"abbreviation"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// TreatyInstrument describes the publishing or amending treaty instrument of an edition.
+type TreatyInstrument struct {
+	// Title is the title of the publishing treaty or amending treaty.
+	Title string `json:"title"`
+	// SignedOn is the signing date (YYYY-MM-DD), or nil where signing dates vary across Länder.
+	SignedOn *Date `json:"signed_on"`
+	// SignedNote gives signing context when no single signing date applies, or nil.
+	SignedNote *string `json:"signed_note"`
+	// GazetteReference is the single gazette reference when applicable, or nil when published per Land.
+	GazetteReference *string `json:"gazette_reference"`
+	// GazetteNote explains gazette publication, or nil.
+	GazetteNote *string `json:"gazette_note"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// TreatyStand names the latest amending treaty reflected in an edition.
+type TreatyStand struct {
+	// Instrument is the name of the amending treaty.
+	Instrument string `json:"instrument"`
+	// InForceFrom is the effective date of the amending treaty (YYYY-MM-DD), or nil.
+	InForceFrom *Date `json:"in_force_from"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// TreatyRelatedInstrument describes an amending treaty associated with an edition.
+type TreatyRelatedInstrument struct {
+	// Title is the title of the amending treaty.
+	Title string `json:"title"`
+	// Signed states when the amending treaty was signed, or nil.
+	Signed *string `json:"signed"`
+	// InForceFrom is the effective date of the amending treaty (YYYY-MM-DD), or nil when pending.
+	InForceFrom *Date `json:"in_force_from"`
+	// Note gives additional context on the amending treaty, or nil.
+	Note *string `json:"note"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// TreatyLand describes one participating Land's ratification and gazette record for a treaty edition.
+type TreatyLand struct {
+	// StateCode is the two-letter ISO Land code, for example "SH" or "BY".
+	StateCode string `json:"state_code"`
+	// InForceFrom is the in-force date for this Land (YYYY-MM-DD), or nil.
+	InForceFrom *Date `json:"in_force_from"`
+	// Approval names the Land approval law or parliamentary consent, or nil.
+	Approval *string `json:"approval"`
+	// GazetteReference is the Land gazette citation, or nil.
+	GazetteReference *string `json:"gazette_reference"`
+	// Notice names the entry-into-force notice in the Land gazette, or nil.
+	Notice *string `json:"notice"`
+	// Status is the verification status for this Land entry (for example "official", "lead", "not_found"), or nil.
+	Status *string `json:"status"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// TreatyEdition describes the edition of an interstate treaty that was served.
+type TreatyEdition struct {
+	// Key is the edition identifier, for example "2021".
+	Key string `json:"key"`
+	// Label is the edition citation label, for example "GlüStV 2021".
+	Label string `json:"label"`
+	// OfficialTitle is the full title of this edition.
+	OfficialTitle string `json:"official_title"`
+	// Instrument describes the publishing or amending treaty instrument.
+	Instrument *TreatyInstrument `json:"instrument"`
+	// InForceFrom is the edition in-force start date (YYYY-MM-DD).
+	InForceFrom Date `json:"in_force_from"`
+	// InForceUntil is the edition in-force end date (YYYY-MM-DD), or nil while in force.
+	InForceUntil *Date `json:"in_force_until"`
+	// Lifecycle is the edition lifecycle as of the call date ("current", "superseded" or "repealed").
+	Lifecycle string `json:"lifecycle"`
+	// Stand names the latest amending treaty reflected in this edition, or nil.
+	Stand *TreatyStand `json:"stand"`
+	// RelatedInstruments lists amending treaties associated with this edition.
+	RelatedInstruments []TreatyRelatedInstrument `json:"related_instruments"`
+	// Lands lists the participating Länder with their approval laws and gazette citations.
+	Lands []TreatyLand `json:"lands"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// TreatyVersionWindow is the validity window of the served treaty version slice.
+type TreatyVersionWindow struct {
+	// From is the start date of the served treaty version slice (YYYY-MM-DD).
+	From Date `json:"from"`
+	// Until is the end date of the served treaty version slice (YYYY-MM-DD), or nil while open-ended.
+	Until *Date `json:"until"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// TreatyOtherEdition summarizes another edition of the same treaty work.
+type TreatyOtherEdition struct {
+	// Edition is the edition identifier, for example "2012".
+	Edition string `json:"edition"`
+	// Label is the edition citation label, for example "GlüStV 2012".
+	Label string `json:"label"`
+	// InForceFrom is the edition in-force start date (YYYY-MM-DD).
+	InForceFrom Date `json:"in_force_from"`
+	// InForceUntil is the edition in-force end date (YYYY-MM-DD), or nil while in force.
+	InForceUntil *Date `json:"in_force_until"`
+	// Lifecycle is "current", "superseded" or "repealed".
+	Lifecycle string `json:"lifecycle"`
+	// HoldsProvision is true when this other edition holds the requested provision.
+	HoldsProvision bool `json:"holds_provision"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// TreatyServedCopy identifies the Land portal copy from which the served treaty text was read.
+type TreatyServedCopy struct {
+	// StateCode is the two-letter code of the Land whose portal copy was served, or nil.
+	StateCode *string `json:"state_code"`
+	// PinnedAs is "reference_land" (edition default) or "provision_exception" (per-provision override).
+	PinnedAs string `json:"pinned_as"`
+	// SourceURL is the Land portal page for the served copy, or nil if not recorded.
+	SourceURL *string `json:"source_url"`
+	// RetrievedAt is the date the served Land copy was retrieved (YYYY-MM-DD), or nil.
+	RetrievedAt *Date `json:"retrieved_at"`
+	// ValidFrom is the validity start stated on the Land portal copy (YYYY-MM-DD), or nil.
+	ValidFrom *Date `json:"valid_from"`
+	// ValidTo is the validity end stated on the Land portal copy (YYYY-MM-DD), or nil.
+	ValidTo *Date `json:"valid_to"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// NormTreaty discloses interstate treaty (Staatsvertrag) provenance and caveats. It is present
+// only when the served norm belongs to an interstate treaty, and nil on federal and EU norms.
+type NormTreaty struct {
+	// Key is the stable provision key within the edition, for example "glustv/2021/§4".
+	Key string `json:"key"`
+	// VersionKey is the stable version key including the served slice start date.
+	VersionKey string `json:"version_key"`
+	// Work identifies the treaty work.
+	Work *TreatyWork `json:"work"`
+	// Edition describes the served edition and its participating Länder.
+	Edition *TreatyEdition `json:"edition"`
+	// EditionSelectedBy says how the edition was chosen: "citation", "date" or "only_edition_holding_provision".
+	EditionSelectedBy string `json:"edition_selected_by"`
+	// DateUsed is the date (YYYY-MM-DD) used to choose the edition and text version.
+	DateUsed Date `json:"date_used"`
+	// Version is the validity window of the served treaty version slice.
+	Version *TreatyVersionWindow `json:"version"`
+	// OtherEditions lists other editions of the same treaty work.
+	OtherEditions []TreatyOtherEdition `json:"other_editions"`
+	// ServedCopy identifies the Land portal copy the served text was read from.
+	ServedCopy *TreatyServedCopy `json:"served_copy"`
+	// Reading is the machine token stating the reading status ("unofficial_consolidated_reading").
+	Reading string `json:"reading"`
+	// ReadingNotice is the caveat that each Land gazette is authoritative.
+	ReadingNotice string `json:"reading_notice"`
+	// ImplementingLawsNote notes that Land implementing laws are separate state law and not included, or nil.
+	ImplementingLawsNote *string `json:"implementing_laws_note"`
+	// WordingUncertain is true when an unresolved wording difference across Land copies is open.
+	WordingUncertain bool `json:"wording_uncertain"`
+	// WordingNote describes any open wording difference when WordingUncertain is true, or nil.
+	WordingNote *string `json:"wording_note"`
+	// ProvisionNote is a provision-specific caveat, or nil.
+	ProvisionNote *string `json:"provision_note"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
 // NormResponse is the answer of Norms.Get. It is free within the daily statute allowance.
 type NormResponse struct {
 	Envelope
@@ -154,6 +334,9 @@ type NormResponse struct {
 	Neighbours *NormNeighbours `json:"neighbours"`
 	// Links holds follow-up links.
 	Links *NormLinks `json:"links"`
+	// Treaty discloses interstate treaty metadata when the norm belongs to a Staatsvertrag.
+	// It is nil for federal and EU norms.
+	Treaty *NormTreaty `json:"treaty,omitempty"`
 	// Statutes describes the reader's daily statute allowance.
 	Statutes *NormStatutes `json:"statutes,omitempty"`
 }
@@ -203,6 +386,66 @@ func (x *NormLink) UnmarshalJSON(b []byte) error {
 // UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
 func (x *NormLinks) UnmarshalJSON(b []byte) error {
 	type plain NormLinks
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyWork) UnmarshalJSON(b []byte) error {
+	type plain TreatyWork
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyInstrument) UnmarshalJSON(b []byte) error {
+	type plain TreatyInstrument
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyStand) UnmarshalJSON(b []byte) error {
+	type plain TreatyStand
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyRelatedInstrument) UnmarshalJSON(b []byte) error {
+	type plain TreatyRelatedInstrument
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyLand) UnmarshalJSON(b []byte) error {
+	type plain TreatyLand
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyEdition) UnmarshalJSON(b []byte) error {
+	type plain TreatyEdition
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyVersionWindow) UnmarshalJSON(b []byte) error {
+	type plain TreatyVersionWindow
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyOtherEdition) UnmarshalJSON(b []byte) error {
+	type plain TreatyOtherEdition
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *TreatyServedCopy) UnmarshalJSON(b []byte) error {
+	type plain TreatyServedCopy
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *NormTreaty) UnmarshalJSON(b []byte) error {
+	type plain NormTreaty
 	return decodeWithExtra(b, (*plain)(x), &x.Extra)
 }
 

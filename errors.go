@@ -219,7 +219,9 @@ type PermissionError struct {
 	RequiredAbility string
 }
 
-// NotFoundError is an HTTP 404 answer.
+// NotFoundError is an HTTP 404 answer. On a norm read, Extra["detail_code"] may refine the
+// reason: "statute_unknown", "section_unknown", "state_law_out_of_scope", "edition_unknown",
+// "treaty_copy_unavailable" or "treaty_version_not_held".
 type NotFoundError struct{ Problem }
 
 // ConflictError is an HTTP 409 answer.

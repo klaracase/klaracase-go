@@ -89,6 +89,38 @@ func TestClientSideValidationTable(t *testing.T) {
 		{"facets without field", func() error { _, err := client.Corpus.Facets(ctx, "", FacetsParams{}); return err }, "field"},
 		{"guidance without reference", func() error { _, err := client.Guidance.Get(ctx, "", GetGuidanceParams{}); return err }, "reference"},
 		{"research room without question", func() error { _, err := client.ResearchRooms.Create(ctx, CreateResearchRoomParams{}); return err }, "question"},
+		{"tatbestandskatalog search without tbnr or query", func() error {
+			_, err := client.ReferenceValues.SearchTatbestandskatalog(ctx, TatbestandskatalogSearchParams{})
+			return err
+		}, "query"},
+		{"tatbestandskatalog search with whitespace only", func() error {
+			_, err := client.ReferenceValues.SearchTatbestandskatalog(ctx, TatbestandskatalogSearchParams{TBNR: "  ", Query: "\t"})
+			return err
+		}, "query"},
+		{"tatbestandskatalog search bad as_of", func() error {
+			_, err := client.ReferenceValues.SearchTatbestandskatalog(ctx, TatbestandskatalogSearchParams{Query: "Rotlicht", AsOf: "16.12.2026"})
+			return err
+		}, "as_of"},
+		{"tatbestandskatalog search negative limit", func() error {
+			_, err := client.ReferenceValues.SearchTatbestandskatalog(ctx, TatbestandskatalogSearchParams{Query: "Rotlicht", Limit: -1})
+			return err
+		}, "limit"},
+		{"tatbestandskatalog search limit above 25", func() error {
+			_, err := client.ReferenceValues.SearchTatbestandskatalog(ctx, TatbestandskatalogSearchParams{Query: "Rotlicht", Limit: 26})
+			return err
+		}, "limit"},
+		{"tatbestandskatalog get without tbnr", func() error {
+			_, err := client.ReferenceValues.GetTatbestandskatalog(ctx, "", TatbestandskatalogGetParams{})
+			return err
+		}, "tbnr"},
+		{"tatbestandskatalog get whitespace tbnr", func() error {
+			_, err := client.ReferenceValues.GetTatbestandskatalog(ctx, "   ", TatbestandskatalogGetParams{})
+			return err
+		}, "tbnr"},
+		{"tatbestandskatalog get bad as_of", func() error {
+			_, err := client.ReferenceValues.GetTatbestandskatalog(ctx, "137618", TatbestandskatalogGetParams{AsOf: "2026-13-01"})
+			return err
+		}, "as_of"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -115,6 +147,18 @@ func TestClientSideValidationTable(t *testing.T) {
 	}
 	if err := validateSearchDecisions(SearchDecisionsParams{Query: "q", DateFrom: "2020-02-29", DateTo: "2020-02-29"}); err != nil {
 		t.Errorf("equal dates refused: %v", err)
+	}
+	for _, valid := range []TatbestandskatalogSearchParams{
+		{TBNR: "137618"},
+		{Query: "Rotlicht", Limit: 1},
+		{Query: "Rotlicht", Limit: 25, AsOf: "2026-12-16"},
+	} {
+		if err := validateTatbestandskatalogSearch(valid); err != nil {
+			t.Errorf("valid tatbestandskatalog search %+v refused: %v", valid, err)
+		}
+	}
+	if err := validateTatbestandskatalogGet("137618", TatbestandskatalogGetParams{AsOf: "2026-12-16"}); err != nil {
+		t.Errorf("valid tatbestandskatalog get refused: %v", err)
 	}
 }
 

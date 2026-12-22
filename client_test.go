@@ -396,6 +396,14 @@ func TestClientSideValidationSendsNothing(t *testing.T) {
 			return err
 		},
 		func() error { _, err := client.Corpus.Facets(ctx, "", FacetsParams{}); return err },
+		func() error {
+			_, err := client.ReferenceValues.SearchTatbestandskatalog(ctx, TatbestandskatalogSearchParams{})
+			return err
+		},
+		func() error {
+			_, err := client.ReferenceValues.GetTatbestandskatalog(ctx, "", TatbestandskatalogGetParams{})
+			return err
+		},
 	}
 	for i, f := range calls0 {
 		var ve *ValidationError
@@ -672,6 +680,197 @@ func TestCorpusFacetsNewFields(t *testing.T) {
 		want := "/api/v1/corpus/facets/" + string(field)
 		if seenPath != want {
 			t.Errorf("path = %q, want %q", seenPath, want)
+		}
+	}
+}
+
+func TestReferenceValuesSearchTatbestandskatalog(t *testing.T) {
+	var seenMethod, seenPath, seenQuery, seenAuth, seenAccept, seenUA string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenMethod = r.Method
+		seenPath = r.URL.EscapedPath()
+		seenQuery = r.URL.RawQuery
+		seenAuth = r.Header.Get("Authorization")
+		seenAccept = r.Header.Get("Accept")
+		seenUA = r.Header.Get("User-Agent")
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.125.0")
+		_, _ = w.Write(fixture(t, "examples/reference-values.tatbestandskatalog.json"))
+	})
+	res, err := client.ReferenceValues.SearchTatbestandskatalog(context.Background(), TatbestandskatalogSearchParams{
+		Query: "Rotlicht",
+		AsOf:  "2026-12-16",
+		Limit: 10,
+	})
+	if err != nil {
+		t.Fatalf("SearchTatbestandskatalog: %v", err)
+	}
+	if seenMethod != http.MethodGet || seenPath != "/api/v1/reference-values/tatbestandskatalog" {
+		t.Errorf("seen %s %s", seenMethod, seenPath)
+	}
+	wantQuery := "query=Rotlicht&as_of=2026-12-16&limit=10"
+	if seenQuery != wantQuery {
+		t.Errorf("query = %q, want %q", seenQuery, wantQuery)
+	}
+	if seenAuth != "Bearer klc_test_token" || seenAccept != "application/json" || !strings.HasPrefix(seenUA, "klaracase-go/"+Version) {
+		t.Errorf("headers auth=%q accept=%q ua=%q", seenAuth, seenAccept, seenUA)
+	}
+	if res.Meta.APIRelease != "0.125.0" || res.TotalReturned != 1 || res.HasMore || res.AsOf != "2026-12-16" {
+		t.Errorf("unexpected response metadata: %+v", res)
+	}
+	if len(res.Entries) != 1 || res.Entries[0].TBNR != "137618" || res.Entries[0].RegelsatzEUR == nil || *res.Entries[0].RegelsatzEUR != 200 {
+		t.Errorf("unexpected entries: %+v", res.Entries)
+	}
+	if res.FiltersApplied == nil || res.FiltersApplied.Query != "Rotlicht" || res.FiltersApplied.Limit != 10 {
+		t.Errorf("unexpected filters_applied: %+v", res.FiltersApplied)
+	}
+	if res.Source == nil || res.Source.Edition != "15.1 Auflage" || res.Source.AsOf != "2026-10-08" {
+		t.Errorf("unexpected source: %+v", res.Source)
+	}
+	if cost, ok := res.Cost(); !ok || cost != 0 {
+		t.Errorf("Cost = %d, %v", cost, ok)
+	}
+	if left, ok := res.CreditsRemaining(); !ok || left != 30 {
+		t.Errorf("CreditsRemaining = %d, %v", left, ok)
+	}
+
+	// Searching by TBNR alone is also valid.
+	if _, err := client.ReferenceValues.SearchTatbestandskatalog(context.Background(), TatbestandskatalogSearchParams{TBNR: "137618"}); err != nil {
+		t.Fatalf("SearchTatbestandskatalog by TBNR: %v", err)
+	}
+	if seenQuery != "tbnr=137618" {
+		t.Errorf("query = %q, want tbnr=137618", seenQuery)
+	}
+}
+
+func TestReferenceValuesGetTatbestandskatalog(t *testing.T) {
+	var seenMethod, seenPath, seenQuery string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenMethod = r.Method
+		seenPath = r.URL.EscapedPath()
+		seenQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.125.0")
+		_, _ = w.Write(fixture(t, "examples/reference-values.tatbestandskatalog.show.json"))
+	})
+	res, err := client.ReferenceValues.GetTatbestandskatalog(context.Background(), "137618", TatbestandskatalogGetParams{
+		AsOf: "2026-12-16",
+	})
+	if err != nil {
+		t.Fatalf("GetTatbestandskatalog: %v", err)
+	}
+	if seenMethod != http.MethodGet || seenPath != "/api/v1/reference-values/tatbestandskatalog/137618" {
+		t.Errorf("seen %s %s", seenMethod, seenPath)
+	}
+	if seenQuery != "as_of=2026-12-16" {
+		t.Errorf("query = %q, want as_of=2026-12-16", seenQuery)
+	}
+	if res.Entry == nil || res.Entry.TBNR != "137618" || res.Entry.Points == nil || *res.Entry.Points != "2" {
+		t.Errorf("unexpected entry: %+v", res.Entry)
+	}
+	if res.Entry.DrivingBan == nil || *res.Entry.DrivingBan != "1 Monat" || res.Entry.ProbationCategory == nil || *res.Entry.ProbationCategory != "A" {
+		t.Errorf("unexpected penalties: %+v", res.Entry)
+	}
+	if res.Source == nil || res.Source.Name != "Kraftfahrt-Bundesamt (KBA)" {
+		t.Errorf("unexpected source: %+v", res.Source)
+	}
+
+	// Verify single-segment percent-encoding for path characters.
+	if _, err := client.ReferenceValues.GetTatbestandskatalog(context.Background(), "137 618/a", TatbestandskatalogGetParams{}); err != nil {
+		t.Fatalf("GetTatbestandskatalog escaped: %v", err)
+	}
+	if seenPath != "/api/v1/reference-values/tatbestandskatalog/137%20618%2Fa" {
+		t.Errorf("escaped path = %q", seenPath)
+	}
+	if seenQuery != "" {
+		t.Errorf("query = %q, want empty", seenQuery)
+	}
+}
+
+func TestNormsGetTreaty(t *testing.T) {
+	var seenPath string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenPath = r.URL.EscapedPath()
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.125.0")
+		_, _ = w.Write(fixture(t, "examples/norms.show.treaty.json"))
+	})
+	res, err := client.Norms.Get(context.Background(), "§ 4 GlüStV 2021", GetNormParams{})
+	if err != nil {
+		t.Fatalf("Norms.Get treaty: %v", err)
+	}
+	if seenPath != "/api/v1/norms/%C2%A7%204%20Gl%C3%BCStV%202021" {
+		t.Errorf("path = %q", seenPath)
+	}
+	if res.Law == nil || res.Law.LawLevel != "LAND" || res.Law.Jurisdiction != "DE-SH" || res.Law.UpstreamLastSeenAt != nil {
+		t.Errorf("unexpected law: %+v", res.Law)
+	}
+	if res.Version == nil || res.Version.SourceFetchedAt == nil || *res.Version.SourceFetchedAt != "2026-10-05" || res.Version.SourceLastSeenAt != nil {
+		t.Errorf("unexpected version: %+v", res.Version)
+	}
+	if res.Treaty == nil {
+		t.Fatal("expected Treaty block on interstate treaty norm")
+	}
+	if res.Treaty.Key != "glustv/2021/§4" || res.Treaty.EditionSelectedBy != "citation" || res.Treaty.DateUsed != "2026-10-05" {
+		t.Errorf("unexpected treaty header: %+v", res.Treaty)
+	}
+	if res.Treaty.Work == nil || res.Treaty.Work.Key != "glustv" || res.Treaty.Work.Abbreviation != "GlüStV" {
+		t.Errorf("unexpected work: %+v", res.Treaty.Work)
+	}
+	if res.Treaty.Edition == nil || res.Treaty.Edition.Key != "2021" || len(res.Treaty.Edition.Lands) != 16 || len(res.Treaty.Edition.RelatedInstruments) != 2 {
+		t.Errorf("unexpected edition: %+v", res.Treaty.Edition)
+	}
+	if res.Treaty.Edition.Stand == nil || res.Treaty.Edition.Stand.InForceFrom == nil || *res.Treaty.Edition.Stand.InForceFrom != "2023-01-01" {
+		t.Errorf("unexpected stand: %+v", res.Treaty.Edition.Stand)
+	}
+	if res.Treaty.ServedCopy == nil || res.Treaty.ServedCopy.StateCode == nil || *res.Treaty.ServedCopy.StateCode != "SH" || res.Treaty.ServedCopy.PinnedAs != "reference_land" {
+		t.Errorf("unexpected served_copy: %+v", res.Treaty.ServedCopy)
+	}
+	if len(res.Treaty.OtherEditions) != 1 || res.Treaty.OtherEditions[0].Edition != "2012" || !res.Treaty.OtherEditions[0].HoldsProvision {
+		t.Errorf("unexpected other_editions: %+v", res.Treaty.OtherEditions)
+	}
+	if res.Statutes == nil || res.Statutes.Remaining != 299 || res.Statutes.Cap != 300 {
+		t.Errorf("unexpected statutes: %+v", res.Statutes)
+	}
+}
+
+func TestWidenedCitedStatutes(t *testing.T) {
+	var seenQuery string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.125.0")
+		if strings.HasSuffix(r.URL.Path, "/decisions/search") {
+			_, _ = w.Write(fixture(t, "examples/decisions.search.json"))
+			return
+		}
+		_, _ = w.Write(fixture(t, "examples/search.json"))
+	})
+	statutes := []Statute{
+		StatuteFeV, StatuteStVZO, StatuteFZV, StatutePflVG, StatuteBKatV, StatuteKfzPflVV, Statute("CustomLaw"),
+	}
+	if _, err := client.Decisions.Search(context.Background(), SearchDecisionsParams{
+		Query:         "Fahrerlaubnis",
+		CitedStatutes: statutes,
+	}); err != nil {
+		t.Fatalf("Decisions.Search: %v", err)
+	}
+	for _, st := range statutes {
+		want := "cited_statutes%5B%5D=" + string(st)
+		if !strings.Contains(seenQuery, want) {
+			t.Errorf("decisions search query %q missing %s", seenQuery, want)
+		}
+	}
+	if _, err := client.Search(context.Background(), CrossTypeSearchParams{
+		Query:         "Fahrerlaubnis",
+		CitedStatutes: []Statute{StatuteFeV, StatuteBKatV, StatuteKfzPflVV},
+	}); err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	for _, st := range []Statute{StatuteFeV, StatuteBKatV, StatuteKfzPflVV} {
+		want := "cited_statutes%5B%5D=" + string(st)
+		if !strings.Contains(seenQuery, want) {
+			t.Errorf("cross-type search query %q missing %s", seenQuery, want)
 		}
 	}
 }

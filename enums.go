@@ -31,7 +31,7 @@ const (
 	BranchFinanz Branch = "finanz"
 	// BranchVerfassung is the constitutional jurisdiction.
 	BranchVerfassung Branch = "verfassung"
-	// BranchPatent is the Bundespatentgericht alone.
+	// BranchPatent covers the Bundespatentgericht and the EPO Boards of Appeal.
 	BranchPatent Branch = "patent"
 	// BranchUnbekannt is a decision whose branch is unknown.
 	BranchUnbekannt Branch = "unbekannt"
@@ -205,17 +205,23 @@ type Statute string
 
 // Statutes that the cited_statutes filter accepts.
 const (
-	StatuteStGB   Statute = "StGB"
-	StatuteStPO   Statute = "StPO"
-	StatuteInsO   Statute = "InsO"
-	StatuteDSGVO  Statute = "DSGVO"
-	StatuteGDPR   Statute = "GDPR"
-	StatuteBDSG   Statute = "BDSG"
-	StatuteBauGB  Statute = "BauGB"
-	StatuteBBauG  Statute = "BBauG"
-	StatuteBauNVO Statute = "BauNVO"
-	StatuteStVG   Statute = "StVG"
-	StatuteStVO   Statute = "StVO"
+	StatuteStGB     Statute = "StGB"
+	StatuteStPO     Statute = "StPO"
+	StatuteInsO     Statute = "InsO"
+	StatuteDSGVO    Statute = "DSGVO"
+	StatuteGDPR     Statute = "GDPR"
+	StatuteBDSG     Statute = "BDSG"
+	StatuteBauGB    Statute = "BauGB"
+	StatuteBBauG    Statute = "BBauG"
+	StatuteBauNVO   Statute = "BauNVO"
+	StatuteStVG     Statute = "StVG"
+	StatuteStVO     Statute = "StVO"
+	StatuteFeV      Statute = "FeV"
+	StatuteStVZO    Statute = "StVZO"
+	StatuteFZV      Statute = "FZV"
+	StatutePflVG    Statute = "PflVG"
+	StatuteBKatV    Statute = "BKatV"
+	StatuteKfzPflVV Statute = "KfzPflVV"
 )
 
 // ArtifactType is the kind of a search hit: a statute or a decision. A value this SDK does not

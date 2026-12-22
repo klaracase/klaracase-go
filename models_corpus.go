@@ -85,12 +85,16 @@ type CoverageRange struct {
 	// Until is the last date covered, or nil when the range is open.
 	Until *Date `json:"until"`
 	// Sources lists the data sources of the range.
+	//
+	// Deprecated: always empty since API 0.125.0.
 	Sources []string `json:"sources"`
 	// Exhaustive is true when the range holds every decision.
 	Exhaustive bool `json:"exhaustive"`
 	// OCR is true when scanned decisions were read with text recognition.
 	OCR bool `json:"ocr"`
 	// Note explains the range in words.
+	//
+	// Deprecated: always empty since API 0.125.0.
 	Note string `json:"note"`
 	// HoldingsEarliest is the earliest decision actually held, or nil.
 	HoldingsEarliest *Date `json:"holdings_earliest"`

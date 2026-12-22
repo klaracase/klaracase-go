@@ -214,3 +214,24 @@ type FacetsParams struct {
 	// Prefix keeps values that start with this text, case-insensitive.
 	Prefix string `json:"prefix,omitzero"`
 }
+
+// TatbestandskatalogSearchParams are the parameters of ReferenceValues.SearchTatbestandskatalog.
+// Set at least one of TBNR and Query.
+type TatbestandskatalogSearchParams struct {
+	// TBNR is a 6-digit Tatbestandsnummer, for example "141712". Required when Query is empty.
+	TBNR string `json:"tbnr,omitzero"`
+	// Query is a German keyword or norm search (2 to 200 characters), for example "Rotlicht"
+	// or "§ 23 StVO". Required when TBNR is empty.
+	Query string `json:"query,omitzero"`
+	// AsOf returns entries valid on that date (YYYY-MM-DD) instead of today.
+	AsOf Date `json:"as_of,omitzero"`
+	// Limit caps the number of returned entries, 1 to 25 (server default 10). Zero leaves it to the server.
+	Limit int `json:"limit,omitzero"`
+}
+
+// TatbestandskatalogGetParams are the optional parameters of ReferenceValues.GetTatbestandskatalog.
+// The zero value is allowed.
+type TatbestandskatalogGetParams struct {
+	// AsOf returns the entry valid on that date (YYYY-MM-DD) instead of today.
+	AsOf Date `json:"as_of,omitzero"`
+}

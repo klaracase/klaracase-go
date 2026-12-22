@@ -293,14 +293,14 @@ func TestAsErrorMatchesConfigurationError(t *testing.T) {
 var factsCodes = []string{
 	"unauthenticated", "personal_access_token_required", "token_org_missing", "token_org_membership_lost",
 	"pseudonymizer_token_refused", "two_factor_required", "token_ability_missing", "validation_failed",
-	"rate_limited", "insufficient_credits", "token_limit_reached", "volume_cap", "backend_unavailable", "service_unavailable",
+	"rate_limited", "insufficient_credits", "token_limit_reached", "volume_cap", "statute_cap", "backend_unavailable", "service_unavailable",
 	"internal_error", "bad_request", "forbidden", "not_found", "method_not_allowed", "conflict",
 	"payload_too_large", "unsupported_media_type", "client_error",
 	"not_found_under_filter", "statute_superseded", "section_not_in_current_text", "document_unavailable",
 	"search_timeout", "index_unavailable", "norm_family_unavailable", "ambiguous_aktenzeichen",
 	"ids_unresolved", "page_undefined_at_this_depth", "text_too_long", "not_german_legal_text",
 	"unrecognisable_norm_token", "invalid_reference", "range_not_supported", "historical_version_unavailable",
-	"ambiguous", "sections_unavailable", "section_not_found", "rn_range_not_found",
+	"edition_not_in_force", "ambiguous", "sections_unavailable", "section_not_found", "rn_range_not_found",
 	"official_headnote_not_located", "document_leitsatz_not_located",
 }
 
@@ -506,5 +506,45 @@ func TestTokenLimitReachedMarshalsForAToolResult(t *testing.T) {
 	}
 	if _, ok := got["cost"]; ok {
 		t.Errorf("no cost in %s", data)
+	}
+}
+
+func TestEditionNotInForceError(t *testing.T) {
+	var hits atomic.Int32
+	c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		writeProblem(w, http.StatusUnprocessableEntity, `{"type":"https://klaracase.de/docs/api/errors#edition_not_in_force","title":"Unprocessable Content","status":422,"detail":"Edition GlüStV 2021 was not in force on 2019-01-01.","code":"edition_not_in_force","requested_reference":"§ 4 GlüStV 2021"}`)
+	}, WithMaxRetries(3))
+	_, err := c.Norms.Get(context.Background(), "§ 4 GlüStV 2021", GetNormParams{AsOf: "2019-01-01"})
+	var ve *ValidationError
+	if !errors.As(err, &ve) || !IsValidation(err) {
+		t.Fatalf("want *ValidationError, got %T (%v)", err, err)
+	}
+	base, ok := AsError(err)
+	if !ok {
+		t.Fatal(err)
+	}
+	if hits.Load() != 1 || base.Status != 422 || base.Code != CodeEditionNotInForce || base.Retryable() {
+		t.Errorf("hits=%d status=%d code=%q retryable=%v", hits.Load(), base.Status, base.Code, base.Retryable())
+	}
+	if string(base.Extra["requested_reference"]) != `"§ 4 GlüStV 2021"` {
+		t.Errorf("requested_reference extra = %s", base.Extra["requested_reference"])
+	}
+}
+
+func TestNormTreatyNotFoundDetailCodes(t *testing.T) {
+	for _, detailCode := range []string{"edition_unknown", "treaty_copy_unavailable", "treaty_version_not_held"} {
+		t.Run(detailCode, func(t *testing.T) {
+			body := `{"status":404,"code":"not_found","detail":"Not held.","detail_code":"` + detailCode + `","requested_reference":"§ 4 GlüStV 2021"}`
+			c := problemClient(t, http.StatusNotFound, body, nil)
+			_, err := c.Norms.Get(context.Background(), "§ 4 GlüStV 2021", GetNormParams{})
+			if !IsNotFound(err) {
+				t.Fatalf("want *NotFoundError, got %T (%v)", err, err)
+			}
+			base, _ := AsError(err)
+			if base.Code != CodeNotFound || string(base.Extra["detail_code"]) != `"`+detailCode+`"` {
+				t.Errorf("code=%q detail_code=%s", base.Code, base.Extra["detail_code"])
+			}
+		})
 	}
 }

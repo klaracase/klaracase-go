@@ -43,6 +43,8 @@ type Client struct {
 	Guidance *GuidanceService
 	// ResearchRooms creates or previews research rooms.
 	ResearchRooms *ResearchRoomsService
+	// ReferenceValues reads structured reference tables such as the KBA Tatbestandskatalog.
+	ReferenceValues *ReferenceValuesService
 
 	token         string
 	baseURL       string
@@ -199,6 +201,7 @@ func New(token string, opts ...Option) (*Client, error) {
 	c.Corpus = &CorpusService{c: c}
 	c.Guidance = &GuidanceService{c: c}
 	c.ResearchRooms = &ResearchRoomsService{c: c}
+	c.ReferenceValues = &ReferenceValuesService{c: c}
 	return c, nil
 }
 

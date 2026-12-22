@@ -36,6 +36,9 @@ type GuidanceService struct{ c *Client }
 // ResearchRoomsService groups the research room operations. Use Client.ResearchRooms.
 type ResearchRoomsService struct{ c *Client }
 
+// ReferenceValuesService groups the reference value operations. Use Client.ReferenceValues.
+type ReferenceValuesService struct{ c *Client }
+
 // Search finds court decisions (GET /decisions/search). It costs 1 credit.
 func (s *DecisionsService) Search(ctx context.Context, p SearchDecisionsParams, opts ...RequestOption) (*DecisionSearchResponse, error) {
 	if err := validateSearchDecisions(p); err != nil {
@@ -100,8 +103,9 @@ func (s *DecisionsService) Citations(ctx context.Context, id string, p Citations
 	return out, nil
 }
 
-// Get reads the current text of one statute norm (GET /norms/{reference}), for example
-// "§ 535 BGB" or "Art. 6 DSGVO". It is free within the daily statute allowance.
+// Get reads the text of one German federal, EU or interstate treaty (Staatsvertrag) norm
+// (GET /norms/{reference}), for example "§ 535 BGB", "Art. 6 DSGVO" or "§ 4 GlüStV 2021".
+// It is free within the daily statute allowance.
 func (s *NormsService) Get(ctx context.Context, reference string, p GetNormParams, opts ...RequestOption) (*NormResponse, error) {
 	if reference == "" {
 		return nil, clientValidation("reference", "reference is required")
@@ -368,6 +372,41 @@ func (s *ResearchRoomsService) Create(ctx context.Context, p CreateResearchRoomP
 	}
 	out := new(ResearchRoomResponse)
 	if err := s.c.do(ctx, req, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// SearchTatbestandskatalog searches the KBA Bundeseinheitlicher Tatbestandskatalog
+// (GET /reference-values/tatbestandskatalog) by 6-digit TBNR or German keyword/norm query.
+// It is free (0 credits).
+func (s *ReferenceValuesService) SearchTatbestandskatalog(ctx context.Context, p TatbestandskatalogSearchParams, opts ...RequestOption) (*TatbestandskatalogSearchResponse, error) {
+	if err := validateTatbestandskatalogSearch(p); err != nil {
+		return nil, err
+	}
+	var q query
+	q.str("tbnr", p.TBNR)
+	q.str("query", p.Query)
+	q.str("as_of", string(p.AsOf))
+	q.num("limit", p.Limit)
+	out := new(TatbestandskatalogSearchResponse)
+	if err := s.c.do(ctx, request{method: http.MethodGet, endpoint: "GET /reference-values/tatbestandskatalog", path: "/reference-values/tatbestandskatalog", query: q, opts: opts}, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// GetTatbestandskatalog reads one entry from the KBA Bundeseinheitlicher Tatbestandskatalog
+// by its 6-digit Tatbestandsnummer (GET /reference-values/tatbestandskatalog/{tbnr}).
+// It is free (0 credits).
+func (s *ReferenceValuesService) GetTatbestandskatalog(ctx context.Context, tbnr string, p TatbestandskatalogGetParams, opts ...RequestOption) (*TatbestandskatalogEntryResponse, error) {
+	if err := validateTatbestandskatalogGet(tbnr, p); err != nil {
+		return nil, err
+	}
+	var q query
+	q.str("as_of", string(p.AsOf))
+	out := new(TatbestandskatalogEntryResponse)
+	if err := s.c.do(ctx, request{method: http.MethodGet, endpoint: "GET /reference-values/tatbestandskatalog/{tbnr}", path: "/reference-values/tatbestandskatalog/" + escapeSegment(tbnr), query: q, opts: opts}, out); err != nil {
 		return nil, err
 	}
 	return out, nil

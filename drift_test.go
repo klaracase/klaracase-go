@@ -27,20 +27,23 @@ import (
 
 // exampleTypes maps a file in testdata/examples to the type that decodes it.
 var exampleTypes = map[string]reflect.Type{
-	"citation-check-documents.show.json":  reflect.TypeFor[CitationCheckDocument](),
-	"citation-check-documents.store.json": reflect.TypeFor[CitationCheckDocument](),
-	"citation-checks.show.json":           reflect.TypeFor[CitationCheckRun](),
-	"citation-checks.store.json":          reflect.TypeFor[CitationCheckRun](),
-	"corpus.coverage.json":                reflect.TypeFor[CoverageResponse](),
-	"corpus.facets.json":                  reflect.TypeFor[FacetsResponse](),
-	"datapackages.store.json":             reflect.TypeFor[DatapackageResponse](),
-	"decisions.citations.json":            reflect.TypeFor[CitationsResponse](),
-	"decisions.search.json":               reflect.TypeFor[DecisionSearchResponse](),
-	"decisions.show.json":                 reflect.TypeFor[DecisionResponse](),
-	"guidance.show.json":                  reflect.TypeFor[GuidanceResponse](),
-	"norms.show.json":                     reflect.TypeFor[NormResponse](),
-	"research-rooms.store.json":           reflect.TypeFor[ResearchRoomResponse](),
-	"search.json":                         reflect.TypeFor[CrossTypeSearchResponse](),
+	"citation-check-documents.show.json":            reflect.TypeFor[CitationCheckDocument](),
+	"citation-check-documents.store.json":           reflect.TypeFor[CitationCheckDocument](),
+	"citation-checks.show.json":                     reflect.TypeFor[CitationCheckRun](),
+	"citation-checks.store.json":                    reflect.TypeFor[CitationCheckRun](),
+	"corpus.coverage.json":                          reflect.TypeFor[CoverageResponse](),
+	"corpus.facets.json":                            reflect.TypeFor[FacetsResponse](),
+	"datapackages.store.json":                       reflect.TypeFor[DatapackageResponse](),
+	"decisions.citations.json":                      reflect.TypeFor[CitationsResponse](),
+	"decisions.search.json":                         reflect.TypeFor[DecisionSearchResponse](),
+	"decisions.show.json":                           reflect.TypeFor[DecisionResponse](),
+	"guidance.show.json":                            reflect.TypeFor[GuidanceResponse](),
+	"norms.show.json":                               reflect.TypeFor[NormResponse](),
+	"norms.show.treaty.json":                        reflect.TypeFor[NormResponse](),
+	"reference-values.tatbestandskatalog.json":      reflect.TypeFor[TatbestandskatalogSearchResponse](),
+	"reference-values.tatbestandskatalog.show.json": reflect.TypeFor[TatbestandskatalogEntryResponse](),
+	"research-rooms.store.json":                     reflect.TypeFor[ResearchRoomResponse](),
+	"search.json":                                   reflect.TypeFor[CrossTypeSearchResponse](),
 }
 
 // bodyTypes maps a file in testdata/conformance/bodies to its type. A body that is not
@@ -60,20 +63,22 @@ var bodyTypes = map[string]reflect.Type{
 
 // contractTypes maps "METHOD path" of a heading in CONTRACT.md to the type of its 200 or 202 body.
 var contractTypes = map[string]reflect.Type{
-	"POST /citation-checks":                    reflect.TypeFor[CitationCheckRun](),
-	"GET /citation-checks/{run}":               reflect.TypeFor[CitationCheckRun](),
-	"POST /citation-check-documents":           reflect.TypeFor[CitationCheckDocument](),
-	"GET /citation-check-documents/{document}": reflect.TypeFor[CitationCheckDocument](),
-	"GET /decisions/{id}/citations":            reflect.TypeFor[CitationsResponse](),
-	"GET /corpus/coverage":                     reflect.TypeFor[CoverageResponse](),
-	"GET /corpus/facets/{field}":               reflect.TypeFor[FacetsResponse](),
-	"POST /datapackages":                       reflect.TypeFor[DatapackageResponse](),
-	"GET /decisions/{id}":                      reflect.TypeFor[DecisionResponse](),
-	"GET /guidance/{reference}":                reflect.TypeFor[GuidanceResponse](),
-	"GET /norms/{reference}":                   reflect.TypeFor[NormResponse](),
-	"POST /research-rooms":                     reflect.TypeFor[ResearchRoomResponse](),
-	"GET /decisions/search":                    reflect.TypeFor[DecisionSearchResponse](),
-	"GET /search":                              reflect.TypeFor[CrossTypeSearchResponse](),
+	"POST /citation-checks":                           reflect.TypeFor[CitationCheckRun](),
+	"GET /citation-checks/{run}":                      reflect.TypeFor[CitationCheckRun](),
+	"POST /citation-check-documents":                  reflect.TypeFor[CitationCheckDocument](),
+	"GET /citation-check-documents/{document}":        reflect.TypeFor[CitationCheckDocument](),
+	"GET /decisions/{id}/citations":                   reflect.TypeFor[CitationsResponse](),
+	"GET /corpus/coverage":                            reflect.TypeFor[CoverageResponse](),
+	"GET /corpus/facets/{field}":                      reflect.TypeFor[FacetsResponse](),
+	"POST /datapackages":                              reflect.TypeFor[DatapackageResponse](),
+	"GET /decisions/{id}":                             reflect.TypeFor[DecisionResponse](),
+	"GET /guidance/{reference}":                       reflect.TypeFor[GuidanceResponse](),
+	"GET /norms/{reference}":                          reflect.TypeFor[NormResponse](),
+	"GET /reference-values/tatbestandskatalog":        reflect.TypeFor[TatbestandskatalogSearchResponse](),
+	"GET /reference-values/tatbestandskatalog/{tbnr}": reflect.TypeFor[TatbestandskatalogEntryResponse](),
+	"POST /research-rooms":                            reflect.TypeFor[ResearchRoomResponse](),
+	"GET /decisions/search":                           reflect.TypeFor[DecisionSearchResponse](),
+	"GET /search":                                     reflect.TypeFor[CrossTypeSearchResponse](),
 }
 
 // ---- the allow list ----
@@ -412,6 +417,7 @@ var modelRoots = []reflect.Type{
 	reflect.TypeFor[CitationCheckRun](), reflect.TypeFor[CitationCheckDocument](),
 	reflect.TypeFor[CoverageResponse](), reflect.TypeFor[FacetsResponse](),
 	reflect.TypeFor[GuidanceResponse](), reflect.TypeFor[ResearchRoomResponse](),
+	reflect.TypeFor[TatbestandskatalogSearchResponse](), reflect.TypeFor[TatbestandskatalogEntryResponse](),
 }
 
 // reachableStructs collects the struct types reachable from the roots through fields.

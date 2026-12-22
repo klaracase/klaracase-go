@@ -132,7 +132,8 @@ func TestSchemaEnumsMatchTheConstants(t *testing.T) {
 	statutes := []klaracase.Statute{
 		klaracase.StatuteStGB, klaracase.StatuteStPO, klaracase.StatuteInsO, klaracase.StatuteDSGVO, klaracase.StatuteGDPR,
 		klaracase.StatuteBDSG, klaracase.StatuteBauGB, klaracase.StatuteBBauG, klaracase.StatuteBauNVO, klaracase.StatuteStVG,
-		klaracase.StatuteStVO,
+		klaracase.StatuteStVO, klaracase.StatuteFeV, klaracase.StatuteStVZO, klaracase.StatuteFZV, klaracase.StatutePflVG,
+		klaracase.StatuteBKatV, klaracase.StatuteKfzPflVV,
 	}
 	sections := []klaracase.Section{klaracase.SectionTenor, klaracase.SectionLeitsatz, klaracase.SectionTatbestand, klaracase.SectionGruende}
 	searchTypes := []klaracase.SearchType{klaracase.SearchTypeLaws, klaracase.SearchTypeDecisions, klaracase.SearchTypeGuidance}

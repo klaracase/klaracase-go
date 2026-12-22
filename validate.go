@@ -154,3 +154,27 @@ func validateResearchRoom(p CreateResearchRoomParams) error {
 	}
 	return f.err()
 }
+
+// maxTatbestandskatalogLimit is the most entries one Tatbestandskatalog search returns.
+const maxTatbestandskatalogLimit = 25
+
+func validateTatbestandskatalogSearch(p TatbestandskatalogSearchParams) error {
+	f := fieldErrors{}
+	if strings.TrimSpace(p.TBNR) == "" && strings.TrimSpace(p.Query) == "" {
+		f.add("query", "set at least one of TBNR and Query")
+	}
+	f.date("as_of", p.AsOf)
+	if p.Limit != 0 && (p.Limit < 1 || p.Limit > maxTatbestandskatalogLimit) {
+		f.add("limit", "limit %d is outside 1 to %d", p.Limit, maxTatbestandskatalogLimit)
+	}
+	return f.err()
+}
+
+func validateTatbestandskatalogGet(tbnr string, p TatbestandskatalogGetParams) error {
+	f := fieldErrors{}
+	if strings.TrimSpace(tbnr) == "" {
+		f.add("tbnr", "tbnr is required")
+	}
+	f.date("as_of", p.AsOf)
+	return f.err()
+}

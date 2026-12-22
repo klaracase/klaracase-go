@@ -41,7 +41,10 @@ const (
 	CodeBadRequest = "bad_request"
 	// CodeForbidden is the framework fallback for 403.
 	CodeForbidden = "forbidden"
-	// CodeNotFound means the decision, norm, run or document does not exist (404).
+	// CodeNotFound means the decision, norm, run, document or catalogue entry does not exist (404).
+	// On a norm read, Extra["detail_code"] may refine the reason: "statute_unknown",
+	// "section_unknown", "state_law_out_of_scope", "edition_unknown", "treaty_copy_unavailable"
+	// or "treaty_version_not_held".
 	CodeNotFound = "not_found"
 	// CodeMethodNotAllowed is the framework fallback for 405.
 	CodeMethodNotAllowed = "method_not_allowed"
@@ -86,6 +89,8 @@ const (
 	CodeRangeNotSupported = "range_not_supported"
 	// CodeHistoricalVersionUnavailable means an old version ("a.F.") was asked (422).
 	CodeHistoricalVersionUnavailable = "historical_version_unavailable"
+	// CodeEditionNotInForce means a named interstate treaty edition was not in force on the requested as_of date (422).
+	CodeEditionNotInForce = "edition_not_in_force"
 	// CodeAmbiguous means the norm reference fits more than one statute (422).
 	CodeAmbiguous = "ambiguous"
 	// CodeSectionsUnavailable means the decision has no named sections (422).

@@ -366,6 +366,17 @@ func dispatch(t *testing.T, ctx context.Context, c *Client, group *string, metho
 		return ret(c.Corpus.Facets(ctx, FacetField(a.str("field")), FacetsParams{
 			Type: ArtifactKind(a.str("type")), Norm: a.str("norm"), Prefix: a.str("prefix"),
 		}))
+	case "reference_values.search_tatbestandskatalog":
+		return ret(c.ReferenceValues.SearchTatbestandskatalog(ctx, TatbestandskatalogSearchParams{
+			TBNR:  a.str("tbnr"),
+			Query: a.str("query"),
+			AsOf:  Date(a.str("as_of")),
+			Limit: a.num("limit"),
+		}))
+	case "reference_values.get_tatbestandskatalog":
+		return ret(c.ReferenceValues.GetTatbestandskatalog(ctx, a.str("tbnr"), TatbestandskatalogGetParams{
+			AsOf: Date(a.str("as_of")),
+		}))
 	}
 	t.Fatalf("the runner does not know %q", name)
 	return nil, nil

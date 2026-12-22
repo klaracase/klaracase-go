@@ -12,7 +12,7 @@ const searchDecisionsSchema = `{
     "branch": {"type": "string", "enum": ["ordentlich", "verwaltung", "sozial", "arbeit", "finanz", "verfassung", "patent", "unbekannt"], "description": "Court branch (the type of court, not the legal subject)."},
     "document_type": {"type": "string", "enum": ["Urteil", "Beschluss", "Verfügung", "Sonstige", "Gerichtsbescheid", "Schlussanträge"], "description": "Type of decision document."},
     "cited_norm": {"type": "string", "description": "Only decisions that cite this norm, for example \"§ 906 BGB\"."},
-    "cited_statutes": {"type": "array", "items": {"type": "string", "enum": ["StGB", "StPO", "InsO", "DSGVO", "GDPR", "BDSG", "BauGB", "BBauG", "BauNVO", "StVG", "StVO"]}, "description": "Only decisions that cite any section of these statutes."},
+    "cited_statutes": {"type": "array", "items": {"type": "string", "enum": ["StGB", "StPO", "InsO", "DSGVO", "GDPR", "BDSG", "BauGB", "BBauG", "BauNVO", "StVG", "StVO", "FeV", "StVZO", "FZV", "PflVG", "BKatV", "KfzPflVV"]}, "description": "Only decisions that cite any section of these statutes."},
     "date_from": {"type": "string", "description": "Earliest decision date, as YYYY-MM-DD."},
     "date_to": {"type": "string", "description": "Latest decision date, as YYYY-MM-DD. Not before date_from."},
     "mode": {"type": "string", "enum": ["keyword", "semantic", "hybrid"], "description": "Search mode. Leave it out for the default, hybrid."},
@@ -36,7 +36,7 @@ const crossTypeSearchSchema = `{
     "mode": {"type": "string", "enum": ["keyword", "semantic", "hybrid"], "description": "Search mode. Leave it out for the default, hybrid."},
     "document_type": {"type": "string", "enum": ["Urteil", "Beschluss", "Verfügung", "Sonstige", "Gerichtsbescheid", "Schlussanträge"], "description": "Type of decision document."},
     "cited_norm": {"type": "string", "description": "Only decisions that cite this norm, for example \"§ 906 BGB\"."},
-    "cited_statutes": {"type": "array", "items": {"type": "string", "enum": ["StGB", "StPO", "InsO", "DSGVO", "GDPR", "BDSG", "BauGB", "BBauG", "BauNVO", "StVG", "StVO"]}, "description": "Only decisions that cite any section of these statutes."},
+    "cited_statutes": {"type": "array", "items": {"type": "string", "enum": ["StGB", "StPO", "InsO", "DSGVO", "GDPR", "BDSG", "BauGB", "BBauG", "BauNVO", "StVG", "StVO", "FeV", "StVZO", "FZV", "PflVG", "BKatV", "KfzPflVV"]}, "description": "Only decisions that cite any section of these statutes."},
     "limit": {"type": "integer", "description": "How many results per section, 1 to 10."},
     "types": {"type": "array", "items": {"type": "string", "enum": ["laws", "decisions", "guidance"]}, "description": "Sections to search. Leave it out for the default, all three."},
     "bridge": {"type": "boolean", "description": "Let the server add German legal register terms to the query. The default is true."}
