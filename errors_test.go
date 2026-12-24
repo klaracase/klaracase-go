@@ -292,7 +292,8 @@ func TestAsErrorMatchesConfigurationError(t *testing.T) {
 // the tables of /api/v1 codes), copied here so that a missing constant fails a test.
 var factsCodes = []string{
 	"unauthenticated", "personal_access_token_required", "token_org_missing", "token_org_membership_lost",
-	"pseudonymizer_token_refused", "two_factor_required", "token_ability_missing", "validation_failed",
+	"pseudonymizer_token_refused", "two_factor_required", "token_ability_missing",
+	"feature_disabled_by_organization", "plan_required", "reseller_tenant_forbidden", "validation_failed",
 	"rate_limited", "insufficient_credits", "token_limit_reached", "volume_cap", "statute_cap", "backend_unavailable", "service_unavailable",
 	"internal_error", "bad_request", "forbidden", "not_found", "method_not_allowed", "conflict",
 	"payload_too_large", "unsupported_media_type", "client_error",
@@ -544,6 +545,42 @@ func TestNormTreatyNotFoundDetailCodes(t *testing.T) {
 			base, _ := AsError(err)
 			if base.Code != CodeNotFound || string(base.Extra["detail_code"]) != `"`+detailCode+`"` {
 				t.Errorf("code=%q detail_code=%s", base.Code, base.Extra["detail_code"])
+			}
+		})
+	}
+}
+
+func TestFeatureModuleRefusalErrors(t *testing.T) {
+	cases := []struct {
+		code   string
+		module string
+	}{
+		{CodeFeatureDisabledByOrganization, "citation_check"},
+		{CodePlanRequired, "research_rooms"},
+		{CodeResellerTenantForbidden, "workspace"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.code, func(t *testing.T) {
+			var hits atomic.Int32
+			body := `{"type":"https://klaracase.de/docs/api/errors#` + tc.code + `","title":"Forbidden","status":403,"detail":"Feature module refused.","code":"` + tc.code + `","feature_module":"` + tc.module + `"}`
+			c, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				hits.Add(1)
+				writeProblem(w, http.StatusForbidden, body)
+			}, WithMaxRetries(3))
+			_, err := c.Decisions.Search(context.Background(), SearchDecisionsParams{Query: "Untreue"})
+			var pe *PermissionError
+			if !errors.As(err, &pe) || !IsPermission(err) {
+				t.Fatalf("want *PermissionError, got %T (%v)", err, err)
+			}
+			base, ok := AsError(err)
+			if !ok {
+				t.Fatal(err)
+			}
+			if hits.Load() != 1 || base.Status != 403 || base.Code != tc.code || base.Retryable() {
+				t.Errorf("hits=%d status=%d code=%q retryable=%v", hits.Load(), base.Status, base.Code, base.Retryable())
+			}
+			if pe.FeatureModule != tc.module || string(base.Extra["feature_module"]) != `"`+tc.module+`"` {
+				t.Errorf("feature_module=%q extra=%s", pe.FeatureModule, base.Extra["feature_module"])
 			}
 		})
 	}

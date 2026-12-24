@@ -92,6 +92,32 @@ This project follows [Semantic Versioning](https://semver.org/).
     0.125.0), and updated `BranchPatent` docs to cover Bundespatentgericht and EPO Boards of Appeal.
   - Synced contract fixtures, examples and `corpus.coverage.not_metered.json` from API 0.125.0.
 
+- API 0.126.0, additive:
+  - New HTTP 403 feature-module refusal codes in `codes.go`: `CodeFeatureDisabledByOrganization`
+    (`feature_disabled_by_organization`), `CodePlanRequired` (`plan_required`) and
+    `CodeResellerTenantForbidden` (`reseller_tenant_forbidden`), all non-retryable and classified
+    as `*PermissionError`, with `PermissionError.FeatureModule` exposing the `feature_module`
+    problem member.
+  - `client.Decisions.Search`: added optional `Spruchkoerper`, `Area` and typed `Sort`
+    (`DecisionSort`: `DecisionSortRelevance`, `DecisionSortMostCited`) query parameters,
+    `DecisionSearchResponse.Sort`, and optional `ProceduralOutcomes` / `ProceduralOutcomeNote`
+    (`ProceduralOutcome`, `ProceduralOutcomeDecidedBy`) on `DecisionHit`, `DecisionResponse` and
+    `MatchedDecision`. Wired into `agenttools`.
+  - `client.Decisions.Get`: added optional `PassagesFor` query parameter (1 to 5 claim strings,
+    serialized as `passages_for[]`), `DecisionResponse.PassagesFor`
+    (`[]DecisionPassageClaimMatch`, `DecisionPassageMatch`) and `DecisionResponse.PassagesForNote`,
+    and documented official reporter citations (`BVerfGE`, corroborated `BGHZ`/`BGHSt`/`BSGE`/
+    `BAGE`/`BFHE`/`BVerwGE`/`BVerfGK`). Wired into `agenttools`.
+  - `client.Corpus.Coverage`: added optional folded facet query parameters `FacetField`,
+    `FacetType`, `FacetNorm` (required when `FacetField == FacetCitedNorms`) and `FacetPrefix`
+    (preserving trailing spaces), plus optional folded facet fields on `CoverageResponse`.
+  - `client.CitationChecks.Create`: added optional `IssueSeal` (`*bool`) and `ProjectID` body
+    fields and `CitationCheckRun.VerificationSeal` (`*VerificationSeal`). Wired into `agenttools`.
+  - `client.ResearchRooms.Create`: added optional `ProjectID` body field.
+  - Synced `testdata/contract/CONTRACT.md` and `testdata/examples/*.json` from API 0.126.0 and
+    added a contract parameter drift guard in `drift_test.go` explicitly allowlisting the
+    Scribe/MCP-only `references` parameter on `GET /norms/{reference}`.
+
 ### Docs
 
 - Docs: credit period wording. Credits renew per credit period: the UTC calendar month for free organizations, the paid billing period for subscribers. Unused credits do not roll over. The docs said "calendar month" for every organization.

@@ -21,6 +21,12 @@ type SearchDecisionsParams struct {
 	Court string `json:"court,omitzero"`
 	// Branch filters by court branch (a jurisdiction, not a subject area).
 	Branch Branch `json:"branch,omitzero"`
+	// Spruchkoerper filters by chamber or senate (Spruchkörper), for example "VIII. Zivilsenat" (max 120 characters).
+	Spruchkoerper string `json:"spruchkoerper,omitzero"`
+	// Area filters by legal subject area (Rechtsgebiet), for example "Mietrecht" (max 120 characters).
+	Area string `json:"area,omitzero"`
+	// Sort orders results: DecisionSortRelevance (server default) or DecisionSortMostCited.
+	Sort DecisionSort `json:"sort,omitzero"`
 	// DocumentType filters by document type.
 	DocumentType DocumentType `json:"document_type,omitzero"`
 	// CitedNorm keeps decisions that cite this norm, for example "§ 906 BGB".
@@ -86,6 +92,10 @@ type GetDecisionParams struct {
 	Court string `json:"court,omitzero"`
 	// Date disambiguates an Aktenzeichen.
 	Date Date `json:"date,omitzero"`
+	// PassagesFor is an optional list of 1 to 5 claim strings (each 5 to 500 characters) to locate
+	// top verbatim passages with Randnummer/section anchors locally inside this decision.
+	// Sent as passages_for[].
+	PassagesFor []string `json:"passages_for,omitzero"`
 }
 
 // CitationsParams are the optional parameters of Decisions.Citations. The zero value reads
@@ -137,6 +147,8 @@ type CreateResearchRoomParams struct {
 	Curate string `json:"curate,omitzero"`
 	// Confirmed is false (default) for a free preview, or true to store the room.
 	Confirmed *bool `json:"confirmed,omitzero"`
+	// ProjectID is an optional workspace project UUID to link this room to.
+	ProjectID string `json:"project_id,omitzero"`
 }
 
 // ResearchRoomConnection connects two sources in a research room.
@@ -182,6 +194,11 @@ type CreateCitationCheckParams struct {
 	DocumentID string `json:"document_id,omitzero"`
 	// ReferenceDate is the document date. It dates statute citations that name no date.
 	ReferenceDate Date `json:"reference_date,omitzero"`
+	// IssueSeal requests an append-only, zero-PII verify.klaracase.de verification seal at 0 extra
+	// credits. The server default is false.
+	IssueSeal *bool `json:"issue_seal,omitzero"`
+	// ProjectID is an optional workspace project UUID to link this citation check run to.
+	ProjectID string `json:"project_id,omitzero"`
 }
 
 // UploadParams are the parameters of CitationCheckDocuments.Upload. File and Filename are
@@ -196,12 +213,24 @@ type UploadParams struct {
 	ContentType string `json:"content_type,omitzero"`
 }
 
-// CoverageParams are the optional parameters of Corpus.Coverage. The zero value is allowed.
+// CoverageParams are the optional parameters of Corpus.Coverage. The zero value is allowed,
+// except that FacetField == FacetCitedNorms requires FacetNorm.
 type CoverageParams struct {
 	// Branch limits the report to one court branch.
 	Branch Branch `json:"branch,omitzero"`
 	// Top caps the number of court rows, 1 to 100 (server default 20). Zero leaves it to the server.
 	Top int `json:"top,omitzero"`
+	// FacetField requests the indexed filter vocabulary for one field instead of coverage totals,
+	// for example FacetCourtName or FacetCitedNorms. FacetCitedNorms requires FacetNorm.
+	FacetField FacetField `json:"facet_field,omitzero"`
+	// FacetType limits facet counts to decisions or statutes ("decision" or "law") when FacetField is set.
+	FacetType ArtifactKind `json:"facet_type,omitzero"`
+	// FacetNorm is required when FacetField is FacetCitedNorms: the norm family to list,
+	// for example "§ 543 BGB" (max 120 characters).
+	FacetNorm string `json:"facet_norm,omitzero"`
+	// FacetPrefix keeps facet values starting with this case-insensitive prefix (max 120 characters).
+	// Trailing spaces are preserved, for example "AG ".
+	FacetPrefix string `json:"facet_prefix,omitzero"`
 }
 
 // FacetsParams are the optional parameters of Corpus.Facets. The zero value is allowed, except

@@ -48,6 +48,9 @@ func (s *DecisionsService) Search(ctx context.Context, p SearchDecisionsParams, 
 	q.str("query", p.Query)
 	q.str("court", p.Court)
 	q.str("branch", string(p.Branch))
+	q.str("spruchkoerper", p.Spruchkoerper)
+	q.str("area", p.Area)
+	q.str("sort", string(p.Sort))
 	q.str("document_type", string(p.DocumentType))
 	q.str("cited_norm", p.CitedNorm)
 	addList(&q, "cited_statutes", p.CitedStatutes)
@@ -64,8 +67,9 @@ func (s *DecisionsService) Search(ctx context.Context, p SearchDecisionsParams, 
 	return out, nil
 }
 
-// Get reads one decision (GET /decisions/{id}). The id is a UUID, an Aktenzeichen or an ECLI.
-// It costs 2 credits.
+// Get reads one decision (GET /decisions/{id}). The id is a UUID, an Aktenzeichen, an ECLI or
+// an official reporter citation (BVerfGE, or corroborated BGHZ, BGHSt, BSGE, BAGE, BFHE, BVerwGE
+// or BVerfGK). It costs 2 credits.
 func (s *DecisionsService) Get(ctx context.Context, id string, p GetDecisionParams, opts ...RequestOption) (*DecisionResponse, error) {
 	if err := validateGetDecision(id, p); err != nil {
 		return nil, err
@@ -77,6 +81,7 @@ func (s *DecisionsService) Get(ctx context.Context, id string, p GetDecisionPara
 	q.str("section", string(p.Section))
 	q.str("court", p.Court)
 	q.str("date", string(p.Date))
+	addList(&q, "passages_for", p.PassagesFor)
 	out := new(DecisionResponse)
 	if err := s.c.do(ctx, request{method: http.MethodGet, endpoint: "GET /decisions/{id}", path: "/decisions/" + escapeSegment(id), query: q, opts: opts}, out); err != nil {
 		return nil, err
@@ -315,11 +320,19 @@ func waitTimeout(last *CitationCheckDocument) error {
 	}
 }
 
-// Coverage reports what the corpus holds (GET /corpus/coverage). It is free.
+// Coverage reports what the corpus holds (GET /corpus/coverage), or returns indexed facet values
+// for one field when FacetField is set. It is free.
 func (s *CorpusService) Coverage(ctx context.Context, p CoverageParams, opts ...RequestOption) (*CoverageResponse, error) {
+	if err := validateCoverage(p); err != nil {
+		return nil, err
+	}
 	var q query
 	q.str("branch", string(p.Branch))
 	q.num("top", p.Top)
+	q.str("facet_field", string(p.FacetField))
+	q.str("facet_type", string(p.FacetType))
+	q.str("facet_norm", p.FacetNorm)
+	q.str("facet_prefix", p.FacetPrefix)
 	out := new(CoverageResponse)
 	if err := s.c.do(ctx, request{method: http.MethodGet, endpoint: "GET /corpus/coverage", path: "/corpus/coverage", query: q, opts: opts}, out); err != nil {
 		return nil, err

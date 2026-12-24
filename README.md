@@ -99,9 +99,10 @@ sent as it is. The server decides what it accepts.
 
 The client checks only what needs no server and sends nothing when a check fails: a missing
 required value, a date that is not `YYYY-MM-DD`, `DateFrom` after `DateTo`, `RnFrom` after `RnTo`,
-a datapackage that does not hold 1 to 10 ids, and a Tatbestandskatalog search without `TBNR` or
-`Query` or with `Limit` outside 1 to 25. The error is a `*klaracase.ValidationError` with
-the code `client_validation`.
+a datapackage that does not hold 1 to 10 ids, `PassagesFor` with more than 5 or empty claims,
+`CoverageParams` with `FacetField: FacetCitedNorms` and no `FacetNorm`, and a Tatbestandskatalog
+search without `TBNR` or `Query` or with `Limit` outside 1 to 25. The error is a
+`*klaracase.ValidationError` with the code `client_validation`.
 
 ## Operations
 
@@ -125,8 +126,10 @@ the code `client_validation`.
 | `client.Corpus.Coverage(ctx, CoverageParams{...})` | `GET /corpus/coverage` | free |
 | `client.Corpus.Facets(ctx, field, FacetsParams{...})` | `GET /corpus/facets/{field}` | free |
 
-The decision `id` is a UUID, an Aktenzeichen or an ECLI. The client encodes each path parameter as
-one path segment, so `VIII ZR 271/17` becomes `VIII%20ZR%20271%2F17`.
+The decision `id` is a UUID, an Aktenzeichen, an ECLI or an official reporter citation
+(`BVerfGE`, or corroborated `BGHZ`, `BGHSt`, `BSGE`, `BAGE`, `BFHE`, `BVerwGE` or `BVerfGK`).
+The client encodes each path parameter as one path segment, so `VIII ZR 271/17` becomes
+`VIII%20ZR%20271%2F17`.
 
 The full reference is at <https://klaracase.de/docs/api>.
 
@@ -296,7 +299,7 @@ The helpers are `IsNotFound`, `IsRateLimited`, `IsInsufficientCredits`, `IsToken
 | `*AuthenticationError` | 401 | |
 | `*InsufficientCreditsError` | 402, code `insufficient_credits` | `Cost`, `Balance`, `Reason`, `TopUpURL` |
 | `*TokenLimitReachedError` | 402, code `token_limit_reached` | `Unit`, `Cap`, `Spent`, `ResetsAt`, `ResetsAtRaw`, `SettingsURL` |
-| `*PermissionError` | 403 | `RequiredAbility` |
+| `*PermissionError` | 403 | `RequiredAbility`, `FeatureModule` |
 | `*NotFoundError` | 404 | |
 | `*ConflictError` | 409 | |
 | `*ValidationError` | 422, or a client side check (code `client_validation`) | `Errors` (field to messages) |
@@ -650,7 +653,7 @@ no dependencies.
 
 ## Versioning
 
-This SDK is 0.x and tracks API release 0.125.0. Until 1.0, a minor version (0.1 to 0.2) may change
+This SDK is 0.x and tracks API release 0.126.0. Until 1.0, a minor version (0.1 to 0.2) may change
 the public surface, and a patch version (0.1.0 to 0.1.1) never does. Every change is listed in
 [CHANGELOG.md](CHANGELOG.md). All Klaracase SDKs bump together when the API contract changes.
 

@@ -266,6 +266,7 @@ func dispatch(t *testing.T, ctx context.Context, c *Client, group *string, metho
 	case "decisions.search":
 		return ret(c.Decisions.Search(ctx, SearchDecisionsParams{
 			Query: a.str("query"), Court: a.str("court"), Branch: Branch(a.str("branch")),
+			Spruchkoerper: a.str("spruchkoerper"), Area: a.str("area"), Sort: DecisionSort(a.str("sort")),
 			DocumentType: DocumentType(a.str("document_type")), CitedNorm: a.str("cited_norm"),
 			CitedStatutes: a.statutes("cited_statutes"), DateFrom: Date(a.str("date_from")), DateTo: Date(a.str("date_to")),
 			Mode: Mode(a.str("mode")), Limit: a.num("limit"), Page: a.num("page"), Bridge: a.boolp("bridge"),
@@ -274,6 +275,7 @@ func dispatch(t *testing.T, ctx context.Context, c *Client, group *string, metho
 		return ret(c.Decisions.Get(ctx, a.str("id"), GetDecisionParams{
 			MaxChars: a.num("max_chars"), RnFrom: a.num("rn_from"), RnTo: a.num("rn_to"),
 			Section: Section(a.str("section")), Court: a.str("court"), Date: Date(a.str("date")),
+			PassagesFor: a.strs("passages_for"),
 		}))
 	case "decisions.citations":
 		return ret(c.Decisions.Citations(ctx, a.str("id"), CitationsParams{
@@ -330,6 +332,7 @@ func dispatch(t *testing.T, ctx context.Context, c *Client, group *string, metho
 			Groups:      groups,
 			Curate:      a.str("curate"),
 			Confirmed:   confirmed,
+			ProjectID:   a.str("project_id"),
 		}))
 	case "datapackages.create":
 		return ret(c.Datapackages.Create(ctx, CreateDatapackageParams{
@@ -339,6 +342,7 @@ func dispatch(t *testing.T, ctx context.Context, c *Client, group *string, metho
 	case "citation_checks.create":
 		return ret(c.CitationChecks.Create(ctx, CreateCitationCheckParams{
 			Text: a.str("text"), DocumentID: a.str("document_id"), ReferenceDate: Date(a.str("reference_date")),
+			IssueSeal: a.boolp("issue_seal"), ProjectID: a.str("project_id"),
 		}))
 	case "citation_checks.get":
 		return ret(c.CitationChecks.Get(ctx, a.str("run_id")))
@@ -361,7 +365,11 @@ func dispatch(t *testing.T, ctx context.Context, c *Client, group *string, metho
 		}
 		return ret(c.CitationCheckDocuments.WaitUntilReady(ctx, a.str("document_id"), opts...))
 	case "corpus.coverage":
-		return ret(c.Corpus.Coverage(ctx, CoverageParams{Branch: Branch(a.str("branch")), Top: a.num("top")}))
+		return ret(c.Corpus.Coverage(ctx, CoverageParams{
+			Branch: Branch(a.str("branch")), Top: a.num("top"),
+			FacetField: FacetField(a.str("facet_field")), FacetType: ArtifactKind(a.str("facet_type")),
+			FacetNorm: a.str("facet_norm"), FacetPrefix: a.str("facet_prefix"),
+		}))
 	case "corpus.facets":
 		return ret(c.Corpus.Facets(ctx, FacetField(a.str("field")), FacetsParams{
 			Type: ArtifactKind(a.str("type")), Norm: a.str("norm"), Prefix: a.str("prefix"),

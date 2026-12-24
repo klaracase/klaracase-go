@@ -59,6 +59,26 @@ func TestClientSideValidationTable(t *testing.T) {
 			_, err := client.Decisions.Get(ctx, "x", GetDecisionParams{RnFrom: 9, RnTo: 3})
 			return err
 		}, "rn_from"},
+		{"get decision passages_for more than 5 claims", func() error {
+			_, err := client.Decisions.Get(ctx, "x", GetDecisionParams{
+				PassagesFor: []string{"claim 1", "claim 2", "claim 3", "claim 4", "claim 5", "claim 6"},
+			})
+			return err
+		}, "passages_for"},
+		{"get decision passages_for empty claim", func() error {
+			_, err := client.Decisions.Get(ctx, "x", GetDecisionParams{
+				PassagesFor: []string{"valid claim", "   "},
+			})
+			return err
+		}, "passages_for"},
+		{"coverage cited_norms without facet_norm", func() error {
+			_, err := client.Corpus.Coverage(ctx, CoverageParams{FacetField: FacetCitedNorms})
+			return err
+		}, "facet_norm"},
+		{"coverage cited_norms whitespace facet_norm", func() error {
+			_, err := client.Corpus.Coverage(ctx, CoverageParams{FacetField: FacetCitedNorms, FacetNorm: "   "})
+			return err
+		}, "facet_norm"},
 		{"citations without id", func() error { _, err := client.Decisions.Citations(ctx, "", CitationsParams{}); return err }, "id"},
 		{"citations bad date", func() error {
 			_, err := client.Decisions.Citations(ctx, "x", CitationsParams{Date: "2020-13-01"})
@@ -160,6 +180,20 @@ func TestClientSideValidationTable(t *testing.T) {
 	if err := validateTatbestandskatalogGet("137618", TatbestandskatalogGetParams{AsOf: "2026-12-16"}); err != nil {
 		t.Errorf("valid tatbestandskatalog get refused: %v", err)
 	}
+	if err := validateGetDecision("x", GetDecisionParams{}); err != nil {
+		t.Errorf("get decision without passages_for refused: %v", err)
+	}
+	if err := validateGetDecision("x", GetDecisionParams{
+		PassagesFor: []string{"claim 1", "claim 2", "claim 3", "claim 4", "claim 5"},
+	}); err != nil {
+		t.Errorf("5 passages_for claims refused: %v", err)
+	}
+	if err := validateCoverage(CoverageParams{FacetField: FacetCourtName, FacetPrefix: "AG "}); err != nil {
+		t.Errorf("valid coverage facet refused: %v", err)
+	}
+	if err := validateCoverage(CoverageParams{FacetField: FacetCitedNorms, FacetNorm: "§ 543 BGB"}); err != nil {
+		t.Errorf("valid coverage cited_norms refused: %v", err)
+	}
 }
 
 func TestServerOwnedRulesAreNotCheckedOnTheClient(t *testing.T) {
@@ -171,7 +205,8 @@ func TestServerOwnedRulesAreNotCheckedOnTheClient(t *testing.T) {
 	ctx := context.Background()
 	long := strings.Repeat("a", 600)
 	_, err := client.Decisions.Search(ctx, SearchDecisionsParams{
-		Query: long, Branch: "not-a-branch", Mode: "psychic", Limit: 9999, Page: -3,
+		Query: long, Branch: "not-a-branch", Spruchkoerper: strings.Repeat("x", 200),
+		Area: strings.Repeat("y", 200), Sort: "future_sort", Mode: "psychic", Limit: 9999, Page: -3,
 		CitedStatutes: []Statute{"NotAStatute"},
 	})
 	if err != nil {

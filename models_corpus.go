@@ -152,6 +152,26 @@ type CoverageResponse struct {
 	FilterCoverageCaveats string `json:"filter_coverage_caveats"`
 	// LawCoverage lists the statutes behind the citation check.
 	LawCoverage *LawCoverage `json:"law_coverage"`
+
+	// Folded facet response fields, populated instead of coverage totals when
+	// CoverageParams.FacetField is set.
+
+	// Field is the facet field that was counted.
+	Field FacetField `json:"field,omitzero"`
+	// AppliesTo says which artifact type the facet counts cover, for example "DECISION".
+	AppliesTo ArtifactType `json:"applies_to,omitzero"`
+	// Norm is the canonical norm for a cited_norms facet, otherwise empty.
+	Norm string `json:"norm,omitzero"`
+	// Values holds each facet value with its count in server order.
+	Values FacetValues `json:"values,omitempty"`
+	// TotalValues is the number of distinct facet values.
+	TotalValues int `json:"total_values,omitzero"`
+	// Truncated is true when more facet values exist than were returned.
+	Truncated bool `json:"truncated,omitzero"`
+	// ValueLimit is the largest number of facet values the server returns.
+	ValueLimit int `json:"value_limit,omitzero"`
+	// CountBasis says what the facet counts count, for example "indexed_passages".
+	CountBasis string `json:"count_basis,omitzero"`
 }
 
 // FacetsResponse is the answer of Corpus.Facets. It is free.

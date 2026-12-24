@@ -106,10 +106,11 @@ func searchDecisions(ctx context.Context, c *klaracase.Client, input json.RawMes
 		Results        []decisionHit `json:"results"`
 		TotalAvailable *count        `json:"total_available,omitempty"`
 		Page           int           `json:"page,omitempty"`
+		Sort           string        `json:"sort,omitempty"`
 		Truncated      bool          `json:"truncated"`
 		Note           string        `json:"fortgeltung_note"`
 		Credits        *credits      `json:"credits,omitempty"`
-	}{slimDecisionHits(res.Results), countOf(res.TotalAvailable), res.Page, res.Truncated, fortgeltungNote, creditsOf(&res.Envelope)}, nil
+	}{slimDecisionHits(res.Results), countOf(res.TotalAvailable), res.Page, string(res.Sort), res.Truncated, fortgeltungNote, creditsOf(&res.Envelope)}, nil
 }
 
 type lawHit struct {
@@ -191,23 +192,26 @@ func getDecision(ctx context.Context, c *klaracase.Client, input json.RawMessage
 		return nil, err
 	}
 	out := struct {
-		ID                string   `json:"id"`
-		Aktenzeichen      string   `json:"aktenzeichen"`
-		Court             string   `json:"court"`
-		Date              string   `json:"date"`
-		DocumentType      string   `json:"document_type,omitempty"`
-		ECLI              string   `json:"ecli,omitempty"`
-		Text              string   `json:"text"`
-		TextLength        int      `json:"text_length"`
-		Truncated         bool     `json:"truncated"`
-		AvailableSections []string `json:"available_sections,omitempty"`
-		RnSource          string   `json:"rn_source,omitempty"`
-		Note              string   `json:"fortgeltung_note"`
-		Credits           *credits `json:"credits,omitempty"`
+		ID                string                                `json:"id"`
+		Aktenzeichen      string                                `json:"aktenzeichen"`
+		Court             string                                `json:"court"`
+		Date              string                                `json:"date"`
+		DocumentType      string                                `json:"document_type,omitempty"`
+		ECLI              string                                `json:"ecli,omitempty"`
+		Text              string                                `json:"text"`
+		TextLength        int                                   `json:"text_length"`
+		Truncated         bool                                  `json:"truncated"`
+		AvailableSections []string                              `json:"available_sections,omitempty"`
+		RnSource          string                                `json:"rn_source,omitempty"`
+		PassagesFor       []klaracase.DecisionPassageClaimMatch `json:"passages_for,omitempty"`
+		PassagesForNote   *string                               `json:"passages_for_note,omitempty"`
+		Note              string                                `json:"fortgeltung_note"`
+		Credits           *credits                              `json:"credits,omitempty"`
 	}{
 		ID: res.ID, Aktenzeichen: res.Aktenzeichen, Court: res.Court, Date: string(res.Date),
 		Text: res.FullText, TextLength: res.TextLength, Truncated: res.Truncated,
 		AvailableSections: res.AvailableSections, RnSource: string(res.RnSource),
+		PassagesFor: res.PassagesFor, PassagesForNote: res.PassagesForNote,
 		Note: fortgeltungNote, Credits: creditsOf(&res.Envelope),
 	}
 	if res.Metadata != nil {
@@ -293,13 +297,14 @@ func checkCitations(ctx context.Context, c *klaracase.Client, input json.RawMess
 		unique = []klaracase.UniqueCitation{}
 	}
 	return struct {
-		ID              string                     `json:"id"`
-		Status          string                     `json:"status"`
-		VerdictCounts   map[klaracase.Verdict]int  `json:"verdict_counts"`
-		UniqueCitations []klaracase.UniqueCitation `json:"unique_citations"`
-		Findings        []finding                  `json:"findings"`
-		Note            string                     `json:"note"`
-		Credits         *credits                   `json:"credits,omitempty"`
-	}{run.ID, string(run.Status), run.VerdictCounts, unique, findings,
+		ID               string                      `json:"id"`
+		Status           string                      `json:"status"`
+		VerdictCounts    map[klaracase.Verdict]int   `json:"verdict_counts"`
+		UniqueCitations  []klaracase.UniqueCitation  `json:"unique_citations"`
+		Findings         []finding                   `json:"findings"`
+		VerificationSeal *klaracase.VerificationSeal `json:"verification_seal,omitempty"`
+		Note             string                      `json:"note"`
+		Credits          *credits                    `json:"credits,omitempty"`
+	}{run.ID, string(run.Status), run.VerdictCounts, unique, findings, run.VerificationSeal,
 		verifiedMeaning + " " + notFoundMeaning, creditsOf(&run.Envelope)}, nil
 }

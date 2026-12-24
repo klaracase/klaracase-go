@@ -390,6 +390,7 @@ func (p problem) toError(resp *rawResponse, now time.Time) error {
 	case http.StatusForbidden:
 		e := &PermissionError{Problem: base}
 		_ = json.Unmarshal(p.Extra["required_ability"], &e.RequiredAbility)
+		_ = json.Unmarshal(p.Extra["feature_module"], &e.FeatureModule)
 		return e
 	case http.StatusNotFound:
 		return &NotFoundError{Problem: base}

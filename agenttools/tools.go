@@ -62,10 +62,11 @@ var tools = []Tool{
 	},
 	{
 		Name: ToolGetDecision,
-		Description: "Read one German court decision by its id, file number (Aktenzeichen) or ECLI. Returns at most " +
-			"4000 characters of text unless max_chars is set. Use section or rn_from and rn_to to read one part. " +
-			"Costs 1 credit. If the file number belongs to more than one decision, the answer lists candidates; " +
-			"call again with court or date.",
+		Description: "Read one German court decision by its id, file number (Aktenzeichen), ECLI or official reporter " +
+			"citation (BVerfGE, or corroborated BGHZ, BGHSt, BSGE, BAGE, BFHE, BVerwGE or BVerfGK). Returns at most " +
+			"4000 characters of text unless max_chars is set. Use section, rn_from and rn_to, or passages_for to read " +
+			"targeted parts. Costs 2 credits. If the file number belongs to more than one decision, the answer lists " +
+			"candidates; call again with court or date.",
 		InputSchema: json.RawMessage(getDecisionSchema),
 	},
 	{

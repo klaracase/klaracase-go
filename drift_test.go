@@ -577,3 +577,127 @@ func TestExtraGuardNeedsTheDecoder(t *testing.T) {
 		t.Fatal("naive must not implement json.Unmarshaler")
 	}
 }
+
+// contractParamTypes maps each CONTRACT.md operation heading that accepts query or JSON body
+// parameters to its Go params struct. Multipart uploads (POST /citation-check-documents) and
+// operations with only path parameters are omitted.
+var contractParamTypes = map[string]reflect.Type{
+	"POST /citation-checks":                           reflect.TypeFor[CreateCitationCheckParams](),
+	"GET /decisions/{id}/citations":                   reflect.TypeFor[CitationsParams](),
+	"GET /corpus/coverage":                            reflect.TypeFor[CoverageParams](),
+	"GET /corpus/facets/{field}":                      reflect.TypeFor[FacetsParams](),
+	"POST /datapackages":                              reflect.TypeFor[CreateDatapackageParams](),
+	"GET /decisions/{id}":                             reflect.TypeFor[GetDecisionParams](),
+	"GET /guidance/{reference}":                       reflect.TypeFor[GetGuidanceParams](),
+	"GET /norms/{reference}":                          reflect.TypeFor[GetNormParams](),
+	"GET /reference-values/tatbestandskatalog":        reflect.TypeFor[TatbestandskatalogSearchParams](),
+	"GET /reference-values/tatbestandskatalog/{tbnr}": reflect.TypeFor[TatbestandskatalogGetParams](),
+	"POST /research-rooms":                            reflect.TypeFor[CreateResearchRoomParams](),
+	"GET /decisions/search":                           reflect.TypeFor[SearchDecisionsParams](),
+	"GET /search":                                     reflect.TypeFor[CrossTypeSearchParams](),
+}
+
+// allowedUnmodeledContractParams lists parameters documented in CONTRACT.md that are
+// deliberately not modeled on the REST v1 SDK params structs.
+var allowedUnmodeledContractParams = map[string]map[string]string{
+	// On REST v1, NormController.php resolves only the single `{reference}` path parameter;
+	// `references` batching is MCP-only and leaked into openapi-v1.json / CONTRACT.md via
+	// Scribe reflecting the shared validation rules. Do not add or require it on Norms.Get.
+	"GET /norms/{reference}": {
+		"references": "MCP-only batch parameter leaked by Scribe; REST v1 resolves {reference} from path only",
+	},
+}
+
+// contractParameters parses every "- `name` (...)" bullet under "### Parameters" and
+// "### Request body" for each modeled operation in CONTRACT.md.
+func contractParameters(t *testing.T) map[string][]string {
+	t.Helper()
+	file, err := os.Open("testdata/contract/CONTRACT.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	out := map[string][]string{}
+	var heading, section string
+	scanner := bufio.NewScanner(file)
+	scanner.Buffer(make([]byte, 0, 1<<20), 1<<20)
+	for scanner.Scan() {
+		line := scanner.Text()
+		switch {
+		case strings.HasPrefix(line, "## "):
+			heading = strings.TrimPrefix(line, "## ")
+			section = ""
+		case strings.HasPrefix(line, "### "):
+			section = strings.TrimPrefix(line, "### ")
+		case (section == "Parameters" || section == "Request body") && strings.HasPrefix(line, "- `"):
+			if _, ok := contractParamTypes[heading]; !ok {
+				continue
+			}
+			rest := strings.TrimPrefix(line, "- `")
+			name, _, ok := strings.Cut(rest, "`")
+			if ok && name != "" {
+				out[heading] = append(out[heading], name)
+			}
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func structJSONFields(t reflect.Type) map[string]bool {
+	fields := map[string]bool{}
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		name, _, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if name != "" && name != "-" {
+			fields[name] = true
+		}
+	}
+	return fields
+}
+
+// TestContractParametersMatchParamsStructs guards against query/body parameter drift between
+// CONTRACT.md and the SDK params structs, while documenting known Scribe/MCP quirks.
+func TestContractParametersMatchParamsStructs(t *testing.T) {
+	paramsByOp := contractParameters(t)
+	if len(paramsByOp) != len(contractParamTypes) {
+		t.Fatalf("parsed params for %d operations, want %d", len(paramsByOp), len(contractParamTypes))
+	}
+	for op, typ := range contractParamTypes {
+		t.Run(op, func(t *testing.T) {
+			modeled := structJSONFields(typ)
+			allowed := allowedUnmodeledContractParams[op]
+			seen := map[string]bool{}
+			for _, name := range paramsByOp[op] {
+				seen[name] = true
+				if modeled[name] {
+					if reason, ok := allowed[name]; ok {
+						t.Errorf("%s: parameter %q is modeled on %s but still allowlisted (%s)", op, name, typ.Name(), reason)
+					}
+					continue
+				}
+				if _, ok := allowed[name]; ok {
+					continue
+				}
+				t.Errorf("%s: CONTRACT.md parameter %q is not modeled on %s", op, name, typ.Name())
+			}
+			for name := range allowed {
+				if !seen[name] {
+					t.Errorf("%s: allowlisted parameter %q is no longer in CONTRACT.md; remove it from allowedUnmodeledContractParams", op, name)
+				}
+			}
+		})
+	}
+
+	// Verify the Scribe quirk on GET /decisions/{id}: CONTRACT.md marks `passages_for` as
+	// required because Laravel validates `passages_for.* => required`, but the parameter itself
+	// is optional on the server (`nullable|array|min:1|max:5`). Zero GetDecisionParams must pass.
+	if err := validateGetDecision("VIII ZR 271/17", GetDecisionParams{}); err != nil {
+		t.Errorf("GetDecisionParams without PassagesFor must remain valid: %v", err)
+	}
+}

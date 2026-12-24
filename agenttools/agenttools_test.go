@@ -129,6 +129,7 @@ func TestSchemaEnumsMatchTheConstants(t *testing.T) {
 		klaracase.DocumentTypeSonstige, klaracase.DocumentTypeGerichtsbescheid, klaracase.DocumentTypeSchlussantraege,
 	}
 	modes := []klaracase.Mode{klaracase.ModeKeyword, klaracase.ModeSemantic, klaracase.ModeHybrid}
+	sorts := []klaracase.DecisionSort{klaracase.DecisionSortRelevance, klaracase.DecisionSortMostCited}
 	statutes := []klaracase.Statute{
 		klaracase.StatuteStGB, klaracase.StatuteStPO, klaracase.StatuteInsO, klaracase.StatuteDSGVO, klaracase.StatuteGDPR,
 		klaracase.StatuteBDSG, klaracase.StatuteBauGB, klaracase.StatuteBBauG, klaracase.StatuteBauNVO, klaracase.StatuteStVG,
@@ -152,6 +153,7 @@ func TestSchemaEnumsMatchTheConstants(t *testing.T) {
 		{ToolSearchDecisions, "branch", str(branches)}, {ToolCrossTypeSearch, "branch", str(branches)},
 		{ToolSearchDecisions, "document_type", str(types)}, {ToolCrossTypeSearch, "document_type", str(types)},
 		{ToolSearchDecisions, "mode", str(modes)}, {ToolCrossTypeSearch, "mode", str(modes)},
+		{ToolSearchDecisions, "sort", str(sorts)},
 		{ToolSearchDecisions, "cited_statutes", str(statutes)}, {ToolCrossTypeSearch, "cited_statutes", str(statutes)},
 		{ToolGetDecision, "section", str(sections)},
 		{ToolCrossTypeSearch, "jurisdiction", []string{"DE", "EU", "XI"}},
@@ -259,12 +261,13 @@ func TestSearchDecisionsIsSlim(t *testing.T) {
 	var seen seenRequest
 	c := serve(t, 200, fixture(t, "decisions.search.json"), &seen)
 	result, err := Call(context.Background(), c, ToolSearchDecisions,
-		json.RawMessage(`{"query":"Untreue","court":"BGH","limit":5,"bridge":false,"cited_statutes":["StGB"]}`))
+		json.RawMessage(`{"query":"Untreue","court":"BGH","spruchkoerper":"1. Strafsenat","area":"Strafrecht","sort":"most_cited","limit":5,"bridge":false,"cited_statutes":["StGB"]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if seen.path != "/api/v1/decisions/search" || seen.query["limit"][0] != "5" || seen.query["bridge"][0] != "false" ||
-		seen.query["cited_statutes[]"][0] != "StGB" {
+		seen.query["cited_statutes[]"][0] != "StGB" || seen.query["spruchkoerper"][0] != "1. Strafsenat" ||
+		seen.query["area"][0] != "Strafrecht" || seen.query["sort"][0] != "most_cited" {
 		t.Errorf("request %+v", seen)
 	}
 	got := decodeResult(t, result)
@@ -305,6 +308,13 @@ func TestGetDecisionDefaultsMaxCharsTo4000(t *testing.T) {
 	}
 	if seen.query["max_chars"][0] != "900" {
 		t.Errorf("an explicit max_chars must win, got %v", seen.query["max_chars"])
+	}
+	// passages_for is optional above and forwarded as passages_for[] when supplied.
+	if _, err := Call(context.Background(), c, ToolGetDecision, json.RawMessage(`{"id":"BVerfGE 1, 14","passages_for":["Demokratieprinzip Artikel 20 GG"]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if seen.path != "/api/v1/decisions/BVerfGE%201%2C%2014" || len(seen.query["passages_for[]"]) != 1 || seen.query["passages_for[]"][0] != "Demokratieprinzip Artikel 20 GG" {
+		t.Errorf("passages_for request %+v", seen)
 	}
 }
 
@@ -372,6 +382,32 @@ func TestCheckCitationsIsReducedToTheVerdicts(t *testing.T) {
 	}
 	if seen.path != "/api/v1/citation-checks" {
 		t.Errorf("path %s", seen.path)
+	}
+
+	// issue_seal and project_id are forwarded, and verification_seal is returned when present.
+	var seenBody map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&seenBody)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"r1","status":"complete","verdict_counts":{},"unique_citations":[],"findings":[],"verification_seal":{"seal_id":"KC-2026-1","verify_url":"https://verify.klaracase.de/s/KC-2026-1","mode":"citation_check","mode_label":"Citation Check","document_sha256":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","corpus_snapshot_date":"2026-12-24","issued_at":"2026-12-24T10:00:00Z","total_citations":1,"verified_count":1,"not_found_count":0,"flagged_count":0,"scope_disclosure":"Corpus only."}}`)
+	}))
+	defer srv.Close()
+	cSeal, err := klaracase.New("klc_test_token", klaracase.WithBaseURL(srv.URL+"/api/v1"), klaracase.WithMaxRetries(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealInput, _ := json.Marshal(map[string]any{"text": text, "issue_seal": true, "project_id": "01900000-0000-7000-8000-000000000099"})
+	sealRes, err := Call(context.Background(), cSeal, ToolCheckCitations, sealInput)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if seenBody["issue_seal"] != true || seenBody["project_id"] != "01900000-0000-7000-8000-000000000099" {
+		t.Errorf("request body %v", seenBody)
+	}
+	sealGot := decodeResult(t, sealRes)
+	seal, _ := sealGot["verification_seal"].(map[string]any)
+	if seal == nil || seal["seal_id"] != "KC-2026-1" {
+		t.Errorf("verification_seal %v", sealGot["verification_seal"])
 	}
 }
 

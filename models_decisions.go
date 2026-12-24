@@ -29,6 +29,68 @@ type RnRange struct {
 	Extra map[string]json.RawMessage `json:"-"`
 }
 
+// ProceduralOutcomeDecidedBy names the later decision that decided a Rechtsmittel.
+type ProceduralOutcomeDecidedBy struct {
+	// ArtifactID is the UUID of the deciding decision.
+	ArtifactID string `json:"artifact_id"`
+	// Court is the deciding court short form.
+	Court string `json:"court"`
+	// Date is the date of the deciding decision, or nil when unavailable.
+	Date *Date `json:"date"`
+	// Aktenzeichen is the file number of the deciding decision.
+	Aktenzeichen string `json:"aktenzeichen"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// ProceduralOutcome is one neutral procedural-outcome pointer naming a later decision in the
+// proceeding's instance chain.
+type ProceduralOutcome struct {
+	// State is the neutral surfaced state (for example "rechtsmittel_entschieden").
+	State string `json:"state"`
+	// PointerDE is the neutral German pointer sentence to display verbatim.
+	PointerDE string `json:"pointer_de"`
+	// RechtsmittelOutcome is the deciding court's Tenor formula (or "unparsed").
+	RechtsmittelOutcome string `json:"rechtsmittel_outcome"`
+	// OutcomeSource says how the outcome was derived (for example "tenor_pattern").
+	OutcomeSource string `json:"outcome_source"`
+	// OutcomeEvidence quotes the Tenor sentence verbatim, or nil when unparsed.
+	OutcomeEvidence *string `json:"outcome_evidence"`
+	// DecidedBy names the later decision in the instance chain.
+	DecidedBy *ProceduralOutcomeDecidedBy `json:"decided_by"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// DecisionPassageMatch is one verbatim passage located locally inside a decision for a
+// passages_for claim.
+type DecisionPassageMatch struct {
+	// RNStart is the starting Randnummer of the passage, or nil when unavailable.
+	RNStart *int `json:"rn_start"`
+	// RNEnd is the ending Randnummer of the passage, or nil when unavailable.
+	RNEnd *int `json:"rn_end"`
+	// Section is the named section containing the passage, or nil when unavailable.
+	Section *string `json:"section"`
+	// Excerpt is the verbatim excerpt from the decision's stored text.
+	Excerpt string `json:"excerpt"`
+	// MatchedTerms lists the claim terms that matched this passage.
+	MatchedTerms []string `json:"matched_terms"`
+	// MatchStrength is the lexical match strength: "strong", "partial" or "weak".
+	MatchStrength string `json:"match_strength"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// DecisionPassageClaimMatch groups the verbatim passages located for one passages_for claim.
+type DecisionPassageClaimMatch struct {
+	// Claim is the claim string as passed in GetDecisionParams.PassagesFor.
+	Claim string `json:"claim"`
+	// Matches are up to 3 verbatim passages ranked by local lexical match.
+	Matches []DecisionPassageMatch `json:"matches"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
 // DecisionResponse is the answer of Decisions.Get: the text of one decision, or a slice of it.
 type DecisionResponse struct {
 	Envelope
@@ -80,6 +142,14 @@ type DecisionResponse struct {
 	DateConfidence json.RawMessage `json:"date_confidence,omitempty"`
 	// HasRnAnchors is true when the text carries Randnummer anchors.
 	HasRnAnchors bool `json:"has_rn_anchors"`
+	// PassagesFor holds local lexical passage matches when GetDecisionParams.PassagesFor was sent.
+	PassagesFor []DecisionPassageClaimMatch `json:"passages_for,omitempty"`
+	// PassagesForNote explains how PassagesFor matches were located, when PassagesFor is present.
+	PassagesForNote *string `json:"passages_for_note,omitempty"`
+	// ProceduralOutcomes lists neutral procedural-outcome pointers from later instance decisions, when present.
+	ProceduralOutcomes []ProceduralOutcome `json:"procedural_outcomes,omitempty"`
+	// ProceduralOutcomeNote explains the claim boundary of ProceduralOutcomes, when present.
+	ProceduralOutcomeNote string `json:"procedural_outcome_note,omitempty"`
 }
 
 // CorpusRef points to a decision inside the corpus.
@@ -307,6 +377,30 @@ func (x *DecisionMetadata) UnmarshalJSON(b []byte) error {
 // UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
 func (x *RnRange) UnmarshalJSON(b []byte) error {
 	type plain RnRange
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *ProceduralOutcomeDecidedBy) UnmarshalJSON(b []byte) error {
+	type plain ProceduralOutcomeDecidedBy
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *ProceduralOutcome) UnmarshalJSON(b []byte) error {
+	type plain ProceduralOutcome
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *DecisionPassageMatch) UnmarshalJSON(b []byte) error {
+	type plain DecisionPassageMatch
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *DecisionPassageClaimMatch) UnmarshalJSON(b []byte) error {
+	type plain DecisionPassageClaimMatch
 	return decodeWithExtra(b, (*plain)(x), &x.Extra)
 }
 

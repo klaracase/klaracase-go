@@ -213,10 +213,15 @@ func statedWaitOf(extra map[string]json.RawMessage, header http.Header, now time
 type AuthenticationError struct{ Problem }
 
 // PermissionError is an HTTP 403 answer. RequiredAbility is set when the token lacks an ability.
+// FeatureModule is set when a feature-module refusal (feature_disabled_by_organization,
+// plan_required or reseller_tenant_forbidden) names the refused module.
 type PermissionError struct {
 	Problem
 	// RequiredAbility names the missing token ability (for example "citation-check").
 	RequiredAbility string
+	// FeatureModule names the refused outer feature module (for example "citation_check"),
+	// when the refusal comes from feature-module enforcement.
+	FeatureModule string
 }
 
 // NotFoundError is an HTTP 404 answer. On a norm read, Extra["detail_code"] may refine the

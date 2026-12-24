@@ -91,6 +91,41 @@ type MatchedDecision struct {
 	Court string `json:"court"`
 	// Date is the decision date.
 	Date Date `json:"date"`
+	// ProceduralOutcomes lists neutral procedural-outcome pointers from later instance decisions, when present.
+	ProceduralOutcomes []ProceduralOutcome `json:"procedural_outcomes,omitempty"`
+	// ProceduralOutcomeNote explains the claim boundary of ProceduralOutcomes, when present.
+	ProceduralOutcomeNote string `json:"procedural_outcome_note,omitempty"`
+	// Extra holds unknown keys.
+	Extra map[string]json.RawMessage `json:"-"`
+}
+
+// VerificationSeal is an append-only, zero-PII verify.klaracase.de attestation issued for a
+// completed citation check run when IssueSeal is true.
+type VerificationSeal struct {
+	// SealID is the public seal identifier.
+	SealID string `json:"seal_id"`
+	// VerifyURL is the public verify.klaracase.de URL for this seal.
+	VerifyURL string `json:"verify_url"`
+	// Mode is the verification mode slug (for example "citation_check" or "mcp_corpus_only").
+	Mode string `json:"mode"`
+	// ModeLabel is the human readable label for Mode.
+	ModeLabel string `json:"mode_label"`
+	// DocumentSHA256 is the lowercase hex SHA-256 digest of the checked input.
+	DocumentSHA256 string `json:"document_sha256"`
+	// CorpusSnapshotDate is the corpus snapshot date (YYYY-MM-DD), or nil when unavailable.
+	CorpusSnapshotDate *string `json:"corpus_snapshot_date"`
+	// IssuedAt is the UTC timestamp when the seal was issued.
+	IssuedAt time.Time `json:"issued_at"`
+	// TotalCitations is the total number of unique citations covered by the seal.
+	TotalCitations int `json:"total_citations"`
+	// VerifiedCount is the number of verified citations.
+	VerifiedCount int `json:"verified_count"`
+	// NotFoundCount is the number of citations not found in the corpus.
+	NotFoundCount int `json:"not_found_count"`
+	// FlaggedCount is the number of flagged citations (discrepancy, ambiguous or unverifiable).
+	FlaggedCount int `json:"flagged_count"`
+	// ScopeDisclosure states the check scope of the seal in plain language.
+	ScopeDisclosure string `json:"scope_disclosure"`
 	// Extra holds unknown keys.
 	Extra map[string]json.RawMessage `json:"-"`
 }
@@ -212,6 +247,8 @@ type CitationCheckRun struct {
 	CreatedAt time.Time `json:"created_at"`
 	// PayloadTruncated is true when the server cut the payload.
 	PayloadTruncated bool `json:"payload_truncated"`
+	// VerificationSeal is the public verify.klaracase.de seal when requested with IssueSeal.
+	VerificationSeal *VerificationSeal `json:"verification_seal,omitempty"`
 }
 
 // CitationCheckDocument is the receipt of an uploaded document. The receipt never holds the text.
@@ -270,6 +307,12 @@ func (x *CheckExtraction) UnmarshalJSON(b []byte) error {
 // UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
 func (x *MatchedDecision) UnmarshalJSON(b []byte) error {
 	type plain MatchedDecision
+	return decodeWithExtra(b, (*plain)(x), &x.Extra)
+}
+
+// UnmarshalJSON implements json.Unmarshaler and keeps unknown keys in Extra.
+func (x *VerificationSeal) UnmarshalJSON(b []byte) error {
+	type plain VerificationSeal
 	return decodeWithExtra(b, (*plain)(x), &x.Extra)
 }
 

@@ -18,6 +18,12 @@ const (
 	CodeTwoFactorRequired = "two_factor_required"
 	// CodeTokenAbilityMissing means the token lacks an ability the endpoint needs (403).
 	CodeTokenAbilityMissing = "token_ability_missing"
+	// CodeFeatureDisabledByOrganization means the organization or reseller disabled the endpoint's feature module (403).
+	CodeFeatureDisabledByOrganization = "feature_disabled_by_organization"
+	// CodePlanRequired means the organization's plan lacks the capability required for this feature module (403).
+	CodePlanRequired = "plan_required"
+	// CodeResellerTenantForbidden means the feature module is not tenant-isolated for reseller tenant tokens (403).
+	CodeResellerTenantForbidden = "reseller_tenant_forbidden"
 	// CodeValidationFailed is a refused request field (422).
 	CodeValidationFailed = "validation_failed"
 	// CodeRateLimited is the per-minute rate limit (429).

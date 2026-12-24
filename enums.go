@@ -14,6 +14,17 @@ const (
 	ModeHybrid Mode = "hybrid"
 )
 
+// DecisionSort selects how Decisions.Search orders its results.
+type DecisionSort string
+
+// Result orderings for Decisions.Search. Unset leaves it to the server ("relevance").
+const (
+	// DecisionSortRelevance orders hits by search relevance (server default).
+	DecisionSortRelevance DecisionSort = "relevance"
+	// DecisionSortMostCited orders hits by inbound corpus citations, then prominence and date.
+	DecisionSortMostCited DecisionSort = "most_cited"
+)
+
 // Branch is a Gerichtsbarkeit, a court jurisdiction. It is not a legal subject area.
 type Branch string
 

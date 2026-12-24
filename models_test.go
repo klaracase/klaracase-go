@@ -375,3 +375,203 @@ func TestCoverageDeprecatedFieldsRemainEmptyIn0125Fixture(t *testing.T) {
 		t.Errorf("expected empty Sources and Note since API 0.125.0, got sources=%#v note=%q", sources, note)
 	}
 }
+
+func TestDecisionSearchSortAndProceduralOutcomesDecoding(t *testing.T) {
+	body := `{
+		"results": [{
+			"id": "01900000-0000-7000-8000-000000000001",
+			"aktenzeichen": "14 S 107/17",
+			"court": "LG Lübeck",
+			"date": "2018-02-01",
+			"document_type": "Urteil",
+			"title": "LG Lübeck, Urteil vom 01.02.2018 - 14 S 107/17",
+			"snippet": "Test",
+			"snippets": [],
+			"chunk_title": null,
+			"rn_range": null,
+			"fundstelle": null,
+			"fortgeltung_checked": false,
+			"fortgeltung_note": "Not checked.",
+			"confidence": "high",
+			"procedural_outcomes": [{
+				"state": "rechtsmittel_entschieden",
+				"pointer_de": "Rechtsmittel entschieden – siehe BGH, VIII ZR 1/20",
+				"rechtsmittel_outcome": "aufgehoben",
+				"outcome_source": "tenor_pattern",
+				"outcome_evidence": "Auf die Revision wird das Urteil aufgehoben.",
+				"decided_by": {
+					"artifact_id": "01900000-0000-7000-8000-000000000002",
+					"court": "BGH",
+					"date": "2020-05-01",
+					"aktenzeichen": "VIII ZR 1/20"
+				}
+			}],
+			"procedural_outcome_note": "Procedural fact only."
+		}],
+		"page": 1,
+		"limit": 20,
+		"sort": "most_cited",
+		"mode": "hybrid"
+	}`
+	var res DecisionSearchResponse
+	if err := json.Unmarshal([]byte(body), &res); err != nil {
+		t.Fatal(err)
+	}
+	if res.Sort != DecisionSortMostCited || len(res.Extra) != 0 {
+		t.Errorf("sort=%q extra=%v", res.Sort, res.Extra)
+	}
+	hit := res.Results[0]
+	if len(hit.ProceduralOutcomes) != 1 || hit.ProceduralOutcomeNote != "Procedural fact only." || len(hit.Extra) != 0 {
+		t.Fatalf("hit procedural outcomes: %+v extra=%v", hit, hit.Extra)
+	}
+	po := hit.ProceduralOutcomes[0]
+	if po.State != "rechtsmittel_entschieden" || po.RechtsmittelOutcome != "aufgehoben" || po.OutcomeSource != "tenor_pattern" ||
+		po.OutcomeEvidence == nil || *po.OutcomeEvidence == "" || po.DecidedBy == nil || po.DecidedBy.Court != "BGH" ||
+		po.DecidedBy.Date == nil || *po.DecidedBy.Date != "2020-05-01" || len(po.Extra) != 0 || len(po.DecidedBy.Extra) != 0 {
+		t.Errorf("unexpected procedural outcome: %+v", po)
+	}
+}
+
+func TestDecisionPassagesForDecoding(t *testing.T) {
+	body := `{
+		"id": "01900000-0000-7000-8000-000000000001",
+		"aktenzeichen": "VIII ZR 271/17",
+		"court": "BGH",
+		"date": "2018-04-11",
+		"full_text": "Text",
+		"text_length": 4,
+		"truncated": false,
+		"has_rn_anchors": true,
+		"passages_for": [{
+			"claim": "Eigenbedarfskündigung erfordert berechtigtes Interesse",
+			"matches": [{
+				"rn_start": 18,
+				"rn_end": 19,
+				"section": "Gründe",
+				"excerpt": "Ein berechtigtes Interesse im Sinne des § 573 Abs. 2 Nr. 2 BGB liegt vor.",
+				"matched_terms": ["eigenbedarfskündigung", "berechtigtes", "interesse"],
+				"match_strength": "strong",
+				"extra_match_key": 1
+			}]
+		}],
+		"passages_for_note": "Passages are located locally by deterministic lexical matching."
+	}`
+	var res DecisionResponse
+	if err := json.Unmarshal([]byte(body), &res); err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Extra) != 0 {
+		t.Errorf("unexpected top-level Extra: %v", res.Extra)
+	}
+	if len(res.PassagesFor) != 1 || res.PassagesFor[0].Claim != "Eigenbedarfskündigung erfordert berechtigtes Interesse" {
+		t.Fatalf("unexpected passages_for: %+v", res.PassagesFor)
+	}
+	if res.PassagesForNote == nil || !strings.Contains(*res.PassagesForNote, "lexical matching") {
+		t.Errorf("unexpected passages_for_note: %v", res.PassagesForNote)
+	}
+	m := res.PassagesFor[0].Matches[0]
+	if m.RNStart == nil || *m.RNStart != 18 || m.RNEnd == nil || *m.RNEnd != 19 ||
+		m.Section == nil || *m.Section != "Gründe" || m.MatchStrength != "strong" ||
+		len(m.MatchedTerms) != 3 || string(m.Extra["extra_match_key"]) != "1" {
+		t.Errorf("unexpected passage match: %+v", m)
+	}
+}
+
+func TestCitationCheckVerificationSealAndMatchedDecisionOutcomes(t *testing.T) {
+	body := `{
+		"id": "01900000-0000-7000-8000-000000000010",
+		"status": "complete",
+		"source": "api_v1",
+		"findings": [{
+			"id": "01900000-0000-7000-8000-000000000011",
+			"raw_text": "LG Lübeck 14 S 107/17",
+			"canonical": "LG Lübeck 14 S 107/17",
+			"type": "case",
+			"verdict": "verified_corpus",
+			"external_status": "skipped",
+			"start_offset": 0,
+			"end_offset": 21,
+			"matched_decision": {
+				"artifact_id": "01900000-0000-7000-8000-000000000001",
+				"ecli": null,
+				"court": "LG Lübeck",
+				"date": "2018-02-01",
+				"procedural_outcomes": [{
+					"state": "rechtsmittel_entschieden",
+					"pointer_de": "Rechtsmittel entschieden – siehe BGH, VIII ZR 1/20",
+					"rechtsmittel_outcome": "unparsed",
+					"outcome_source": "tenor_pattern",
+					"outcome_evidence": null,
+					"decided_by": {
+						"artifact_id": "01900000-0000-7000-8000-000000000002",
+						"court": "BGH",
+						"date": null,
+						"aktenzeichen": "VIII ZR 1/20"
+					}
+				}],
+				"procedural_outcome_note": "Procedural fact."
+			}
+		}],
+		"submitted_at": "2026-12-24T10:00:00+00:00",
+		"created_at": "2026-12-24T10:00:00+00:00",
+		"verification_seal": {
+			"seal_id": "KC-2026-ABCDEF",
+			"verify_url": "https://verify.klaracase.de/s/KC-2026-ABCDEF",
+			"mode": "citation_check",
+			"mode_label": "Citation Check",
+			"document_sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+			"corpus_snapshot_date": "2026-12-24",
+			"issued_at": "2026-12-24T10:00:05Z",
+			"total_citations": 3,
+			"verified_count": 2,
+			"not_found_count": 1,
+			"flagged_count": 0,
+			"scope_disclosure": "Corpus-only citation check.",
+			"future_seal_field": true
+		}
+	}`
+	var run CitationCheckRun
+	if err := json.Unmarshal([]byte(body), &run); err != nil {
+		t.Fatal(err)
+	}
+	if len(run.Extra) != 0 {
+		t.Errorf("unexpected run Extra: %v", run.Extra)
+	}
+	seal := run.VerificationSeal
+	if seal == nil || seal.SealID != "KC-2026-ABCDEF" || seal.VerifyURL != "https://verify.klaracase.de/s/KC-2026-ABCDEF" ||
+		seal.Mode != "citation_check" || seal.ModeLabel != "Citation Check" ||
+		seal.CorpusSnapshotDate == nil || *seal.CorpusSnapshotDate != "2026-12-24" ||
+		!seal.IssuedAt.Equal(time.Date(2026, 12, 24, 10, 0, 5, 0, time.UTC)) ||
+		seal.TotalCitations != 3 || seal.VerifiedCount != 2 || seal.NotFoundCount != 1 || seal.FlaggedCount != 0 ||
+		seal.ScopeDisclosure != "Corpus-only citation check." || string(seal.Extra["future_seal_field"]) != "true" {
+		t.Errorf("unexpected seal: %+v", seal)
+	}
+	md := run.Findings[0].MatchedDecision
+	if md == nil || len(md.ProceduralOutcomes) != 1 || md.ProceduralOutcomes[0].OutcomeEvidence != nil ||
+		md.ProceduralOutcomes[0].DecidedBy.Date != nil || len(md.Extra) != 0 {
+		t.Errorf("unexpected matched_decision outcomes: %+v", md)
+	}
+
+	// Null corpus_snapshot_date decodes cleanly as nil.
+	var nullDate VerificationSeal
+	if err := json.Unmarshal([]byte(`{"seal_id":"KC-1","corpus_snapshot_date":null,"issued_at":"2026-12-24T10:00:05Z"}`), &nullDate); err != nil {
+		t.Fatal(err)
+	}
+	if nullDate.CorpusSnapshotDate != nil {
+		t.Errorf("expected nil CorpusSnapshotDate, got %v", *nullDate.CorpusSnapshotDate)
+	}
+}
+
+func TestCoverageFoldedFacetResponseDecoding(t *testing.T) {
+	raw := fixture(t, "examples/corpus.facets.json")
+	var res CoverageResponse
+	if err := json.Unmarshal(raw, &res); err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Extra) != 0 {
+		t.Errorf("folded facet response left keys in Extra: %v", res.Extra)
+	}
+	if res.Field != FacetCourtName || res.AppliesTo != ArtifactTypeDecision || len(res.Values) == 0 {
+		t.Errorf("unexpected folded facet response: %+v", res)
+	}
+}

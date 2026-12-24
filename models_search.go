@@ -77,6 +77,10 @@ type DecisionHit struct {
 	DateConfidence json.RawMessage `json:"date_confidence,omitempty"`
 	// Confidence is the confidence band of the hit.
 	Confidence Confidence `json:"confidence"`
+	// ProceduralOutcomes lists neutral procedural-outcome pointers from later instance decisions, when present.
+	ProceduralOutcomes []ProceduralOutcome `json:"procedural_outcomes,omitempty"`
+	// ProceduralOutcomeNote explains the claim boundary of ProceduralOutcomes, when present.
+	ProceduralOutcomeNote string `json:"procedural_outcome_note,omitempty"`
 	// Extra holds unknown keys.
 	Extra map[string]json.RawMessage `json:"-"`
 }
@@ -102,6 +106,8 @@ type DecisionSearchResponse struct {
 	Page int `json:"page"`
 	// Limit is the limit that was applied.
 	Limit int `json:"limit"`
+	// Sort is the non-default result ordering applied (for example "most_cited"). Empty for default "relevance".
+	Sort DecisionSort `json:"sort,omitzero"`
 	// Mode is the retrieval mode that was used.
 	Mode Mode `json:"mode"`
 	// FrequentlyCitedByResults lists decisions that many hits cite. The rows are kept raw.

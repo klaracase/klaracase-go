@@ -874,3 +874,131 @@ func TestWidenedCitedStatutes(t *testing.T) {
 		}
 	}
 }
+
+func TestDecisionsSearchSpruchkoerperAreaSort(t *testing.T) {
+	var seenQuery string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.126.0")
+		_, _ = io.WriteString(w, `{"results":[],"page":1,"limit":20,"sort":"most_cited","mode":"hybrid"}`)
+	})
+	res, err := client.Decisions.Search(context.Background(), SearchDecisionsParams{
+		Query:         "Eigenbedarfskündigung",
+		Spruchkoerper: "VIII. Zivilsenat",
+		Area:          "Mietrecht",
+		Sort:          DecisionSortMostCited,
+	})
+	if err != nil {
+		t.Fatalf("Decisions.Search: %v", err)
+	}
+	for _, want := range []string{"spruchkoerper=VIII.%20Zivilsenat", "area=Mietrecht", "sort=most_cited"} {
+		if !strings.Contains(seenQuery, want) {
+			t.Errorf("query %q missing %q", seenQuery, want)
+		}
+	}
+	if res.Sort != DecisionSortMostCited {
+		t.Errorf("Sort = %q, want %q", res.Sort, DecisionSortMostCited)
+	}
+}
+
+func TestDecisionsGetPassagesForAndOfficialReporter(t *testing.T) {
+	var seenPath, seenQuery string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenPath = r.URL.EscapedPath()
+		seenQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.126.0")
+		_, _ = w.Write(fixture(t, "examples/decisions.show.json"))
+	})
+	// Official reporter citation without passages_for (passages_for is optional).
+	if _, err := client.Decisions.Get(context.Background(), "BVerfGE 1, 14", GetDecisionParams{}); err != nil {
+		t.Fatalf("Decisions.Get official reporter: %v", err)
+	}
+	if seenPath != "/api/v1/decisions/BVerfGE%201%2C%2014" || seenQuery != "" {
+		t.Errorf("path=%q query=%q", seenPath, seenQuery)
+	}
+	// With passages_for serialized as passages_for[]=.
+	if _, err := client.Decisions.Get(context.Background(), "VIII ZR 271/17", GetDecisionParams{
+		PassagesFor: []string{"Fristlose Kündigung Mietvertrag", "Eigenbedarf § 573 BGB"},
+	}); err != nil {
+		t.Fatalf("Decisions.Get passages_for: %v", err)
+	}
+	wantA := "passages_for%5B%5D=Fristlose%20K%C3%BCndigung%20Mietvertrag"
+	wantB := "passages_for%5B%5D=Eigenbedarf%20%C2%A7%20573%20BGB"
+	if !strings.Contains(seenQuery, wantA) || !strings.Contains(seenQuery, wantB) {
+		t.Errorf("query = %q, want both %q and %q", seenQuery, wantA, wantB)
+	}
+}
+
+func TestCorpusCoverageFoldedFacetsPreservesTrailingSpace(t *testing.T) {
+	var seenQuery string
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.126.0")
+		_, _ = w.Write(fixture(t, "examples/corpus.facets.json"))
+	})
+	res, err := client.Corpus.Coverage(context.Background(), CoverageParams{
+		FacetField:  FacetCourtName,
+		FacetType:   ArtifactKindDecision,
+		FacetPrefix: "AG ",
+	})
+	if err != nil {
+		t.Fatalf("Corpus.Coverage facet: %v", err)
+	}
+	wantQuery := "facet_field=court_name&facet_type=decision&facet_prefix=AG%20"
+	if seenQuery != wantQuery {
+		t.Errorf("query = %q, want %q (trailing space must be preserved)", seenQuery, wantQuery)
+	}
+	if res.Field != FacetCourtName || len(res.Values) == 0 {
+		t.Errorf("unexpected folded facet response: %+v", res)
+	}
+	// With cited_norms and facet_norm.
+	if _, err := client.Corpus.Coverage(context.Background(), CoverageParams{
+		FacetField: FacetCitedNorms,
+		FacetNorm:  "§ 543 BGB",
+	}); err != nil {
+		t.Fatalf("Corpus.Coverage cited_norms: %v", err)
+	}
+	if !strings.Contains(seenQuery, "facet_field=cited_norms&facet_norm=%C2%A7%20543%20BGB") {
+		t.Errorf("cited_norms query = %q", seenQuery)
+	}
+}
+
+func TestCitationChecksAndResearchRoomsProjectIDAndIssueSeal(t *testing.T) {
+	var seenBody map[string]any
+	client, _ := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		seenBody = nil
+		_ = json.NewDecoder(r.Body).Decode(&seenBody)
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("X-Klaracase-Api-Release", "0.126.0")
+		if strings.HasSuffix(r.URL.Path, "/citation-checks") {
+			_, _ = w.Write(fixture(t, "examples/citation-checks.store.json"))
+			return
+		}
+		_, _ = w.Write(fixture(t, "examples/research-rooms.store.json"))
+	})
+
+	projectID := "01900000-0000-7000-8000-000000000099"
+	if _, err := client.CitationChecks.Create(context.Background(), CreateCitationCheckParams{
+		Text:      strings.Repeat("Der BGH hat entschieden § 573 BGB. ", 3),
+		IssueSeal: Bool(true),
+		ProjectID: projectID,
+	}); err != nil {
+		t.Fatalf("CitationChecks.Create: %v", err)
+	}
+	if seenBody["issue_seal"] != true || seenBody["project_id"] != projectID {
+		t.Errorf("citation-checks body = %v", seenBody)
+	}
+
+	if _, err := client.ResearchRooms.Create(context.Background(), CreateResearchRoomParams{
+		Question:  "Wann darf der Vermieter wegen Eigenbedarfs kündigen?",
+		ProjectID: projectID,
+	}); err != nil {
+		t.Fatalf("ResearchRooms.Create: %v", err)
+	}
+	if seenBody["project_id"] != projectID {
+		t.Errorf("research-rooms body = %v", seenBody)
+	}
+}

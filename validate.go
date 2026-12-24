@@ -98,6 +98,9 @@ func validateCrossTypeSearch(p CrossTypeSearchParams) error {
 	return f.err()
 }
 
+// maxPassagesForClaims is the most claims one Decisions.Get call accepts in PassagesFor.
+const maxPassagesForClaims = 5
+
 func validateGetDecision(id string, p GetDecisionParams) error {
 	f := fieldErrors{}
 	if id == "" {
@@ -106,6 +109,22 @@ func validateGetDecision(id string, p GetDecisionParams) error {
 	f.date("date", p.Date)
 	if p.RnFrom != 0 && p.RnTo != 0 && p.RnFrom > p.RnTo {
 		f.add("rn_from", "rn_from %d is after rn_to %d", p.RnFrom, p.RnTo)
+	}
+	if len(p.PassagesFor) > maxPassagesForClaims {
+		f.add("passages_for", "passages_for holds %d claims, the most is %d", len(p.PassagesFor), maxPassagesForClaims)
+	}
+	for i, claim := range p.PassagesFor {
+		if strings.TrimSpace(claim) == "" {
+			f.add("passages_for", "claim %d is empty", i+1)
+		}
+	}
+	return f.err()
+}
+
+func validateCoverage(p CoverageParams) error {
+	f := fieldErrors{}
+	if p.FacetField == FacetCitedNorms && strings.TrimSpace(p.FacetNorm) == "" {
+		f.add("facet_norm", "facet_norm is required when facet_field is cited_norms")
 	}
 	return f.err()
 }
